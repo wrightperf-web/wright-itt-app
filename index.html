@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="In This Town">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>In This Town Studio</title>
+<style>
+:root{--bg:#0a0a0c;--panel:#141418;--line:#26262d;--text:#f2f2f4;--dim:#8d8d98;--red:#e4002b;--green:#19c37d;--amber:#ffb020;--blue:#1c69d4}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(10,10,12,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 10px) 16px 0}
+.brand{display:flex;align-items:center;gap:10px}
+.stripes{display:flex;gap:3px}.stripes i{width:5px;height:22px;transform:skewX(-18deg);display:block}
+.stripes i:nth-child(1){background:#5bb3ff}.stripes i:nth-child(2){background:var(--blue)}.stripes i:nth-child(3){background:var(--red)}
+.brand b{font-size:13px;letter-spacing:.18em;font-weight:800}.brand small{display:block;color:var(--dim);font-size:11px;letter-spacing:.12em}
+.hbtn{margin-left:auto;display:flex;gap:8px}
+.icon{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:#1b1b21;color:var(--text);font-size:19px}
+.fab{width:42px;height:42px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:26px;line-height:1;box-shadow:0 6px 18px rgba(228,0,43,.35)}
+.status{display:flex;gap:8px;align-items:center;margin:10px 0 8px;font-size:12px;color:var(--dim);overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}.dot.busy{background:var(--amber);animation:p 1s infinite}.dot.off{background:#555}
+@keyframes p{50%{opacity:.3}}
+.pill{border:1px solid var(--line);border-radius:99px;padding:3px 9px}
+.pill.demo{border-color:var(--amber);color:var(--amber)}
+nav{display:flex;gap:4px}
+nav button{flex:1;background:none;border:0;color:var(--dim);font:600 14px inherit;padding:10px 0 12px;border-bottom:2px solid transparent}
+nav button.on{color:var(--text);border-color:var(--red)}
+nav span{font-size:11px;background:var(--line);border-radius:99px;padding:1px 7px;margin-left:4px}
+main{padding:14px 12px calc(env(safe-area-inset-bottom) + 24px);max-width:1100px;margin:0 auto;display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.vid{position:relative;aspect-ratio:9/16;background:#000;max-height:60vh;margin:0 auto}
+.vid video{width:100%;height:100%;object-fit:contain;display:block}
+.ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;
+  background:linear-gradient(160deg,#1c69d4 0%,#3b2a8f 45%,#e4002b 100%)}
+.ph b{font:900 26px/1.15 -apple-system,"Segoe UI",sans-serif;text-transform:uppercase;text-shadow:0 3px 0 #000,0 0 14px rgba(0,0,0,.5)}
+.ph small{margin-top:14px;background:rgba(0,0,0,.45);padding:5px 10px;border-radius:99px;font-size:12px}
+.meta{padding:12px 14px 4px}.meta h3{margin:0 0 4px;font-size:16px}.meta p{margin:0;color:var(--dim);font-size:13px}
+.cap{margin-top:8px;font-size:12px;color:#c9c9d1;background:#0e0e11;border-radius:8px;padding:8px}
+.row{display:flex;gap:8px;padding:12px 14px 14px}
+.btn{flex:1;border:0;border-radius:12px;padding:13px 6px;font:700 14px inherit;color:#fff;background:#24242b;text-decoration:none;text-align:center}
+.btn.ok{background:var(--green);color:#04140c}.btn.no{background:var(--red)}.btn.sm{flex:none;padding:13px 14px}
+.btn:active{transform:scale(.97)}
+.empty{grid-column:1/-1;text-align:center;color:var(--dim);padding:60px 20px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.on{display:flex}
+.sheet>div{background:var(--panel);width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);border-top:1px solid var(--line)}
+.sheet h4{margin:0 0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:#1b1b21;color:var(--text);border-radius:99px;padding:8px 12px;font:13px inherit}
+.chip.on{border-color:var(--red);background:#3a0b15}
+textarea,input{width:100%;background:#0e0e11;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:11px;font:16px inherit;margin-bottom:12px}
+label{display:block;font-size:12px;color:var(--dim);margin:0 0 5px}
+.note{color:var(--dim);font-size:12px;margin:0 0 12px}
+.log{font:11px ui-monospace,Menlo,monospace;color:var(--dim);white-space:pre-wrap;max-height:160px;overflow:auto;background:#0e0e11;border-radius:8px;padding:8px;margin-bottom:12px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 30px);transform:translateX(-50%);background:#24242b;padding:10px 16px;border-radius:99px;font-size:13px;opacity:0;transition:.25s;z-index:10;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1}
+.welcome{grid-column:1/-1;max-width:460px;margin:8vh auto 0;text-align:center}
+.welcome h2{margin:0 0 8px}.welcome p{color:var(--dim)}
+.welcome .btn{display:block;width:100%;margin:10px 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="stripes"><i></i><i></i><i></i></div>
+    <div><b>WRIGHT PERFORMANCE</b><small>IN THIS TOWN STUDIO</small></div>
+    <div class="hbtn"><button class="icon" id="gear" title="Connection">⚙</button><button class="fab" id="fab" title="Make videos">+</button></div></div>
+  <div class="status" id="status"></div>
+  <nav id="tabs">
+    <button data-t="pending" class="on">Review<span id="c-pending">0</span></button>
+    <button data-t="approved">Approved<span id="c-approved">0</span></button>
+    <button data-t="denied">Denied<span id="c-denied">0</span></button>
+  </nav>
+</header>
+<main id="list"></main>
+
+<div class="sheet" id="deny"><div>
+  <h4>Why deny? <span style="color:var(--dim);font-weight:400;font-size:13px">(teaches the AI)</span></h4>
+  <div class="chips" id="reasons"></div>
+  <textarea id="reason" rows="2" placeholder="Anything else… (optional)"></textarea>
+  <div class="row" style="padding:0"><button class="btn" data-close>Cancel</button><button class="btn no" id="denyGo">Deny</button></div>
+  <div class="row" style="padding:10px 0 0"><button class="btn" id="redoStaging">Deny + re-animate</button><button class="btn" id="redoStory">Deny + new story</button></div>
+</div></div>
+
+<div class="sheet" id="make"><div>
+  <h4>Make videos now</h4>
+  <input id="premise" placeholder="In this town… (blank = AI picks)">
+  <div class="row" style="padding:0 0 12px"><button class="btn" data-n="1">Make 1</button><button class="btn" data-n="3">Make 3</button></div>
+  <p class="note">Each video takes roughly 10–40 min on your PC (writing, staging, Blender render).</p>
+  <div class="log" id="log"></div>
+  <button class="btn" data-close style="width:100%">Close</button>
+</div></div>
+
+<div class="sheet" id="conn"><div>
+  <h4>Connect to your PC</h4>
+  <p class="note">Easiest: scan the QR code the studio shows on your PC, or open the link from a notification. Or type it in:</p>
+  <label>Studio address</label><input id="cServer" placeholder="https://your-pc.tailXXXX.ts.net" autocapitalize="off" autocorrect="off">
+  <label>Key</label><input id="cKey" placeholder="from data\access_key.txt" autocapitalize="off" autocorrect="off">
+  <p class="note" id="cHint"></p>
+  <div class="row" style="padding:0 0 10px"><button class="btn ok" id="cSave">Connect</button><button class="btn" id="cDemo">Demo mode</button></div>
+  <button class="btn" id="cForget" style="width:100%;margin-bottom:10px">Disconnect</button>
+  <button class="btn" data-close style="width:100%">Close</button>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const ON_PAGES=/github\.io$/.test(location.hostname)||location.protocol==='file:';
+// connection: from #s=..&k=.. (QR / notification link), then saved settings, then same-origin when served by the studio
+const h=new URLSearchParams(location.hash.slice(1)), q=new URLSearchParams(location.search);
+if(h.get('k')){localStorage.setItem('itt_key',h.get('k'));if(h.get('s'))localStorage.setItem('itt_server',h.get('s'));localStorage.removeItem('itt_demo')}
+if(h.has('demo'))localStorage.setItem('itt_demo','1');
+if(q.get('k')){localStorage.setItem('itt_key',q.get('k'));localStorage.removeItem('itt_demo')}
+let KEY=localStorage.getItem('itt_key')||'';
+let SERVER=(localStorage.getItem('itt_server')||(ON_PAGES?'':location.origin)).replace(/\/+$/,'');
+let DEMO=localStorage.getItem('itt_demo')==='1';
+let tab='pending',denyId=null,lastPending=-1,online=false;
+const REASONS=['Boring story','Weak hook','Ending flopped','Wrong place/scene','Characters look off','Camera/staging bad','Bad voice','Too long','Repeats an old idea'];
+
+// ---------------------------------------------------------------- demo data (so the app works before the PC side is set up)
+const now=Date.now()/1000;
+const demoJobs=[
+ {id:'demo-1',title:'Every Fall Makes You Shorter',premise:'every time you fall, you shrink an inch',duration:61.2,created:now-1800,status:'pending',
+  caption:'he fell 40 times before lunch… #inthistown #roblox #robloxstory #fyp',warnings:[],
+  script:'In this town, every time you fall, you shrink an inch.\nMy little brother Leo fell a lot.\nHe tripped on the school steps.\nShrink.\n…'},
+ {id:'demo-2',title:'The Mayor Who Never Blinks',premise:'the mayor can see every lie',duration:58.4,created:now-7200,status:'pending',
+  caption:'never lie in front of the mayor #inthistown #roblox #fyp',warnings:['beat 4: Leo is partly cut off at the frame edge'],
+  script:'In this town, the mayor sees every lie you tell.\nHis eyes never close.\n…'},
+ {id:'demo-3',title:'Your Shoes Remember Everything',premise:'your shoes get heavier with every lie',duration:64.0,created:now-90000,status:'approved',
+  caption:'my shoes weigh 40 pounds now #inthistown #roblox',warnings:[],script:'In this town, every lie makes your shoes heavier.\n…'},
+ {id:'demo-4',title:'Homework Grows Legs',premise:'unfinished homework runs away',duration:55.0,created:now-170000,status:'denied',reason:'Weak hook; Camera/staging bad',
+  caption:'',warnings:[],script:'In this town, homework you don\'t finish runs away.\n…'}];
+const demoStatus={busy:'idle',next_make:'Mon 09:40 AM',queue:0,brain:'claude-code',last_error:'',log:['23:40:02 demo mode: nothing is really running']};
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1900)}
+const esc=s=>(s||'').toString().replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const m=(id,f)=>`${SERVER}/media/${encodeURIComponent(id)}/${f}?k=${encodeURIComponent(KEY)}`;
+
+async function api(path,opt={}){
+  if(DEMO)return demoApi(path,opt);
+  if(!SERVER||!KEY)throw new Error('not connected');
+  const r=await fetch(SERVER+path,{...opt,headers:{'x-key':KEY,'content-type':'application/json'}});
+  if(r.status===401)throw new Error('wrong key');
+  if(!r.ok)throw new Error(r.statusText||('HTTP '+r.status));
+  return r.json();
+}
+function demoApi(path,opt){
+  if(path.startsWith('/api/status'))return Promise.resolve({...demoStatus,counts:{pending:demoJobs.filter(j=>j.status==='pending').length,approved:demoJobs.filter(j=>j.status==='approved').length,denied:demoJobs.filter(j=>j.status==='denied').length}});
+  if(path.startsWith('/api/jobs?'))return Promise.resolve(demoJobs.filter(j=>j.status===new URLSearchParams(path.split('?')[1]).get('status')));
+  const mm=path.match(/^\/api\/jobs\/([^/]+)\/(.+)$/);
+  if(mm){const j=demoJobs.find(x=>x.id===mm[1]),a=mm[2],b=opt.body?JSON.parse(opt.body):{};
+    if(a==='approve')j.status='approved';else if(a==='deny'){j.status='denied';j.reason=b.reason||''}else if(a==='pending')j.status='pending';
+    else if(a.startsWith('redo')){j.status='replaced'}
+    return Promise.resolve(j)}
+  if(path==='/api/make')return Promise.resolve({queued:true});
+  return Promise.reject(new Error('demo'));
+}
+
+// ---------------------------------------------------------------- UI
+function boot(){
+  document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));load()});
+  $('#reasons').innerHTML=REASONS.map(r=>`<button class="chip">${r}</button>`).join('');
+  $('#reasons').onclick=e=>{if(e.target.classList.contains('chip'))e.target.classList.toggle('on')};
+  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.sheet').classList.remove('on'));
+  document.querySelectorAll('.sheet').forEach(s=>s.onclick=e=>{if(e.target===s)s.classList.remove('on')});
+  $('#denyGo').onclick=()=>deny();
+  $('#redoStaging').onclick=()=>deny('redo-staging');
+  $('#redoStory').onclick=()=>deny('redo-story');
+  $('#fab').onclick=()=>{if(!KEY&&!DEMO)return openConn();$('#make').classList.add('on')};
+  $('#gear').onclick=openConn;
+  document.querySelectorAll('#make [data-n]').forEach(b=>b.onclick=()=>{
+    api('/api/make',{method:'POST',body:JSON.stringify({count:+b.dataset.n,premise:$('#premise').value})})
+      .then(()=>{toast(DEMO?'Demo: would queue on your PC':'Queued — you\'ll get a ping');$('#premise').value='';$('#make').classList.remove('on')}).catch(e=>toast(e.message));
+  });
+  $('#cSave').onclick=()=>{
+    let s=$('#cServer').value.trim().replace(/\/+$/,''),k=$('#cKey').value.trim();
+    if(s&&!/^https?:\/\//.test(s))s='https://'+s;
+    localStorage.setItem('itt_server',s);localStorage.setItem('itt_key',k);localStorage.removeItem('itt_demo');
+    SERVER=s;KEY=k;DEMO=false;$('#conn').classList.remove('on');refresh(true);
+  };
+  $('#cDemo').onclick=()=>{localStorage.setItem('itt_demo','1');DEMO=true;$('#conn').classList.remove('on');refresh(true);toast('Demo mode')};
+  $('#cForget').onclick=()=>{['itt_key','itt_server','itt_demo'].forEach(k=>localStorage.removeItem(k));KEY='';SERVER=ON_PAGES?'':location.origin;DEMO=false;$('#conn').classList.remove('on');refresh(true)};
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  refresh(true);setInterval(status,5000);
+}
+function openConn(){
+  $('#cServer').value=SERVER||'';$('#cKey').value=KEY||'';
+  $('#cHint').textContent=ON_PAGES?'This app is on https, so your PC needs an https address too: run "tailscale serve --bg 8787" on the PC and use the https://…ts.net address it gives you. Plain http://192.168… addresses are blocked by the browser here.':'';
+  $('#conn').classList.add('on');
+}
+function refresh(full){status();load()}
+
+function status(){
+  if(!KEY&&!DEMO){
+    $('#status').innerHTML='<span class="dot off"></span><span>Not connected</span>';return;
+  }
+  api('/api/status').then(s=>{
+    online=true;const busy=s.busy!=='idle';
+    $('#status').innerHTML=(DEMO?'<span class="pill demo">DEMO</span>':'')+`<span class="dot ${busy?'busy':''}"></span><span>${esc(busy?s.busy:'Autopilot on')}</span>`+
+      `<span class="pill">Next video ${esc(s.next_make)}</span>`+
+      `<span class="pill">${s.brain==='api'?'API (pay-as-you-go)':'Claude plan'}</span>`+
+      (s.queue?`<span class="pill">${s.queue} queued</span>`:'')+(s.last_error?`<span class="pill" style="color:#ff6b81">⚠ ${esc(s.last_error.slice(0,70))}</span>`:'');
+    for(const k of ['pending','approved','denied'])$('#c-'+k).textContent=s.counts[k];
+    $('#log').textContent=(s.log||[]).join('\n');
+    if(lastPending>=0&&s.counts.pending!==lastPending&&tab==='pending')load();
+    lastPending=s.counts.pending;
+  }).catch(e=>{online=false;$('#status').innerHTML=`<span class="dot busy"></span>Can't reach your PC (${esc(e.message)}) — is the studio running?`});
+}
+
+function load(){
+  if(!KEY&&!DEMO){
+    $('#list').innerHTML=`<div class="welcome"><h2>In This Town Studio</h2><p>Review and approve the videos your PC makes automatically.</p>
+      <button class="btn ok" onclick="openConn()">Connect to my PC</button><button class="btn" onclick="$('#cDemo').click()">Try demo mode</button>
+      <p class="note" style="margin-top:18px">On iPhone: Share → Add to Home Screen to keep it as an app.</p></div>`;
+    return;
+  }
+  api('/api/jobs?status='+tab).then(js=>{
+    if(!js.length){$('#list').innerHTML=`<div class="empty">${tab==='pending'?'Nothing to review. New videos show up here automatically.':'Nothing here yet.'}</div>`;return}
+    $('#list').innerHTML=js.map(card).join('');
+  }).catch(e=>{$('#list').innerHTML=`<div class="empty">Couldn't load videos: ${esc(e.message)}<br><br><button class="btn" style="max-width:240px;margin:auto;display:block" onclick="openConn()">Connection settings</button></div>`});
+}
+
+function card(j){
+  const id=esc(j.id);let btns='';
+  if(tab==='pending')btns=`<button class="btn no" onclick="openDeny('${id}')">✕ Deny</button><button class="btn ok" onclick="act('${id}','approve')">✓ Approve</button>`;
+  if(tab==='approved')btns=`<button class="btn" onclick="share('${id}')">Share</button><button class="btn" onclick="copyCap('${id}')">Copy caption</button>`+(DEMO?'':`<a class="btn sm" href="${m(j.id,'final.mp4')}" download="${id}.mp4">⬇</a>`);
+  if(tab==='denied')btns=`<button class="btn" onclick="act('${id}','pending')">Undo</button><button class="btn" onclick="act('${id}','redo-staging')">Re-animate</button><button class="btn" onclick="act('${id}','redo-story')">New story</button>`;
+  const vid=DEMO?`<div class="ph"><b>${esc(j.title)}</b><small>demo — your Blender video plays here</small></div>`
+    :`<video controls playsinline preload="none" poster="${m(j.id,'thumb.jpg')}" src="${m(j.id,'final.mp4')}"></video>`;
+  return `<div class="card" id="j-${id}">
+    <div class="vid">${vid}</div>
+    <div class="meta"><h3>${esc(j.title)}</h3><p>${j.duration}s · ${new Date(j.created*1000).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}${j.reason?' · '+esc(j.reason):''}</p>
+    ${(j.warnings&&j.warnings.length)?`<p style="color:var(--amber);margin-top:6px">⚠ ${j.warnings.length} staging issue(s) the engine couldn't clear</p>`:''}
+    <div class="cap" id="cap-${id}">${esc(j.caption)}</div>
+    <details style="margin-top:8px"><summary style="color:var(--dim);font-size:13px">Script</summary><div class="cap" style="white-space:pre-wrap">${esc(j.script)}</div>
+    ${j.warnings&&j.warnings.length?`<div class="cap">${j.warnings.map(esc).join('<br>')}</div>`:''}</details></div>
+    <div class="row">${btns}</div></div>`;
+}
+
+function act(id,a,body={}){
+  return api(`/api/jobs/${id}/${a}`,{method:'POST',body:JSON.stringify(body)}).then(()=>{
+    const el=document.getElementById('j-'+id);if(el){el.style.transition='.25s';el.style.opacity=0;setTimeout(load,250)}
+    toast({approve:'Approved ✓',deny:'Denied',pending:'Back in review','redo-staging':'Re-animating…','redo-story':'Writing a new story…'}[a]);status();
+  }).catch(e=>toast(e.message));
+}
+function openDeny(id){denyId=id;document.querySelectorAll('#reasons .chip').forEach(c=>c.classList.remove('on'));$('#reason').value='';$('#deny').classList.add('on')}
+function deny(then){
+  const r=[...document.querySelectorAll('#reasons .chip.on')].map(c=>c.textContent);if($('#reason').value.trim())r.push($('#reason').value.trim());
+  $('#deny').classList.remove('on');
+  act(denyId,'deny',{reason:r.join('; ')}).then(()=>{if(then)act(denyId,then)});
+}
+function copyCap(id){navigator.clipboard.writeText(document.getElementById('cap-'+id).textContent).then(()=>toast('Caption copied')).catch(()=>toast('Copy failed'))}
+async function share(id){
+  if(DEMO)return toast('Demo: this sends the video to TikTok');
+  const cap=document.getElementById('cap-'+id).textContent;
+  try{
+    toast('Preparing video…');
+    const blob=await (await fetch(m(id,'final.mp4'))).blob();
+    const file=new File([blob],id+'.mp4',{type:'video/mp4'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.clipboard.writeText(cap).catch(()=>{});await navigator.share({files:[file],text:cap});return}
+  }catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=m(id,'final.mp4');a.download=id+'.mp4';a.click();copyCap(id);
+}
+boot();
+</script>
+</body>
+</html>
