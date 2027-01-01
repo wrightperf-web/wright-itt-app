@@ -82,7 +82,7 @@ if(v.portrait+v.w.toFixed(2)!=viewKey)syncUnits()
 for(let el of box.children){let u=Stage.units.get(el.dataset.u);if(!u||u.dead||u.a<.3){el.style.visibility='hidden';continue}let [x,y]=Stage.project(u.x,u.z);el.style.visibility='';el.style.transform='translate('+(x*box.clientWidth).toFixed(1)+'px,'+(y*box.clientHeight).toFixed(1)+'px)'}
 if(turnRing&&b?.actor){let u=Stage.units.get(b.actor.id);if(u){turnRing.x=u.x;turnRing.y=u.z+.02;turnRing.rot=Stage.time*.7;turnRing.a=.55+.25*Math.sin(Stage.time*5)}}}
 // Simple picture mode for browsers without WebGL2.
-function flatArt(p){if(Stage.gl)return '';let u=Stage.units.get(p.id);return u?'<img class="flatart '+(p==b.actor?'on':'')+'" id="art-'+p.id+'" alt="" src="'+u.img+'.webp" style="height:'+(u.s*100/Stage.view.h).toFixed(1)+'cqh">':''}
+function flatArt(p){if(Stage.gl)return '';let u=Stage.units.get(p.id);return u?'<span class="flatart '+(p==b.actor?'on':'')+'" id="art-'+p.id+'" style="height:'+(u.s*100/Stage.view.h).toFixed(1)+'cqh"><img alt="" src="'+u.img+'.webp">'+(Stage.rigs[u.img].w?'<img alt="" src="'+u.img+'w.webp">':'')+'</span>':''}
 function plateHtml(p){return p.foe?'<div class="plate" data-u="'+p.id+'">'+flatArt(p)+'<button class="hp foehp" id="p-'+p.id+'" aria-label="Target '+foeName(p)+'" onclick="event.stopPropagation();pickFoe(\''+p.id+'\')"><span class="n">'+p.shown+'</span>'+meter(p.shown,p.max)+'<span class="pips">'+Array.from({length:p.need},(_,n)=>'<i class="'+(n<p.brk?'on':'')+'"></i>').join('')+'</span></button></div>'
 :'<div class="plate" data-u="'+p.id+'">'+flatArt(p)+'<div class="hp" id="p-'+p.id+'">'+names[p.i]+' · <span class="n">'+p.shown+'</span>'+meter(p.shown,p.max)+'</div></div>'}
 function showHp(p){let el=root.querySelector('#p-'+p.id);if(!el)return;el.querySelector('.n').textContent=p.shown;el.querySelector('.meter i').style.width=100*p.shown/p.max+'%'}
@@ -93,10 +93,10 @@ const fighter=id=>[...b.party,...b.foes].find(x=>x.id==id)
 function buildBattle(){
 root.innerHTML=`<section class="battle loading" onclick="tapStage(event)"><div class="hud row spread">${btn('Retreat','home()')}<div class="bossinfo"></div><div class="row hudright">${btn(fast+'×','speedToggle(this)')}<button id="auto" class="${auto?'action':'ghost'}" onclick="toggle()">${auto?'Stop':'Auto'}</button></div></div>
 <div class="timeline"></div><div class="plates"></div><div class="numbers"></div><div class="titles"></div><div class="skiphint">Tap to skip ▸▸</div><div class="console"><div class="turnline"></div><div class="skills"></div></div></section>`
-let el=root.querySelector('.battle');el.style.setProperty('--pace',1/fast);Stage.reset();Stage.speed=fast;Stage.onFrame=plates;viewKey='';turnRing=null
+globalThis.Lobby?.leave();let el=root.querySelector('.battle');el.style.setProperty('--pace',1/fast);Stage.reset();Stage.speed=fast;Stage.onFrame=plates;viewKey='';turnRing=null
 el.classList.toggle('flat',!Stage.mount(el))
 let need=['field',...b.party.flatMap(p=>['u'+p.i,'a'+p.i]),...new Set(b.waves.flat().map(f=>'u'+f.e)),...(b.e==9?['u7']:[])]
-return Stage.preload([...new Set(need)]).then(()=>{el.classList.remove('loading');Stage.preload(['heroes','cast'])})}
+return Stage.preload([...new Set(need)]).then(()=>el.classList.remove('loading'))}
 function draw(){
 if(!root.querySelector('.battle')){let me=b;me.ready=buildBattle();return me.ready.then(()=>{if(b===me)draw()})}
 let p=b.actor,enemy=p.foe,q=x=>root.querySelector(x);syncUnits()
@@ -137,9 +137,9 @@ root.querySelectorAll('.skills button').forEach(el=>el.disabled=true);turnRing?.
 let aimed=p.foe?null:aim(),out=resolve(j),H=book(out),U=id=>Stage.units.get(id),hitIds=out.filter(o=>o[0][0]==(p.foe?'h':'f')).map(o=>o[0]),T=[...new Set(hitIds)].map(U).filter(Boolean),u=U(p.id)
 root.querySelector('.turnline').innerHTML='<b>'+(p.foe?foeName(p):names[p.i])+'</b> &nbsp; '+(p.foe?b.wasHeavy?heavy[p.e]:'Attack':skills[p.i][j])
 if(Stage.gl&&u&&(T.length||!p.foe)){
-if(!p.foe&&j==2||p.foe&&b.wasHeavy){await Stage.preload(['heroes','cast']);if(b!==me)return;if(s.cine===false)Stage.skip=true}
+if(!p.foe&&j==2||p.foe&&b.wasHeavy){if(s.cine===false)Stage.skip=true}
 if(p.foe)await(b.wasHeavy?Moves.foe.heavy(u,T,H,heavy[p.e]):Moves.foe.basic(u,T[0],H));else await Moves.hero[p.i][j](u,U(aimed.id),T.length?T:[U(aimed.id)],H,b.party.filter(x=>x.h>0||x.shown>0).map(x=>U(x.id)))}
-else{let art=q=>root.querySelector('#art-'+q),me1=art(p.id);if(me1){if(!p.foe)me1.src='a'+p.i+'.webp';me1.classList.add(p.foe?'goL':'goR')}await new Promise(ok=>setTimeout(ok,260/fast));if(b!==me)return;H.hit(1);H.heal();H.buff();T.forEach(v=>art(v.id)?.classList.add('struck'));await new Promise(ok=>setTimeout(ok,560/fast))}
+else{let art=q=>root.querySelector('#art-'+q),me1=art(p.id);if(me1){if(!p.foe)me1.innerHTML='<img alt="" src="a'+p.i+'.webp">'+(Stage.rigs['a'+p.i].w?'<img alt="" src="a'+p.i+'w.webp">':'');me1.classList.add(p.foe?'goL':'goR')}await new Promise(ok=>setTimeout(ok,260/fast));if(b!==me)return;H.hit(1);H.heal();H.buff();T.forEach(v=>art(v.id)?.classList.add('struck'));await new Promise(ok=>setTimeout(ok,560/fast))}
 if(b!==me)return;Stage.settle();Moves.ui.cine(false)
 for(let x of [...b.party,...b.foes]){x.shown=x.h;let v=U(x.id);if(v&&!x.h&&!v.dead)Moves.fall(v)}
 b.foes=b.foes.filter(x=>x.h>0)
@@ -147,6 +147,6 @@ if(!alive().length||!foes().length){await Stage.wait(520);if(b!==me)return
 if(!foes().length&&b.wave==b.waves.length-1){banner('Victory','win');Moves.sfx('heal');for(let x of alive()){let v=U(x.id);Stage.tw(v,{h:.22},170).then(()=>Stage.tw(v,{h:0},170,Stage.ease.in));Moves.embers(v.x,v.z+.2,[1,.85,.4],10)}await Stage.wait(1150);if(b!==me)return}
 for(let [id,v] of Stage.units)if(v.foe)Stage.units.delete(id)}
 advance()}
-home()
+(globalThis.Lobby?.title||home)()
 for(let i=0;i<6;i++)new Image().src='a'+i+'.webp'
 if(globalThis.navigator?.serviceWorker&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})
