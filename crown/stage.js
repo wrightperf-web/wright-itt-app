@@ -31,8 +31,8 @@ const zero=()=>({sw:0,hx:0,hy:0,sp:0,hd:0,arm:0,wp:0,off:0,cp:0,jaw:0,rot:0,sx:1
 
 const GX=22,GY=26
 function bones(r){ // [name, ax, ay, bx, by, reach]
-const b=[['root',r.feet[0][0],r.feet[0][1],r.feet.at(-1)[0],r.feet.at(-1)[1],.5],['hip',r.hip[0]-.06,r.hip[1]+.06,r.hip[0]+.06,r.hip[1]+.06,1],['spine',r.hip[0],r.hip[1]-.06,r.neck[0],r.neck[1]+.05,1.3],['head',r.neck[0],r.neck[1]-.04,r.top[0],r.top[1],1.3]]
-for(const f of r.feet)b.push(['root',f[0],f[1]-.1,f[0],f[1],1])
+const b=[['hip',r.hip[0]-.06,r.hip[1]+.06,r.hip[0]+.06,r.hip[1]+.06,1],['spine',r.hip[0],r.hip[1]-.06,r.neck[0],r.neck[1]+.05,1.3],['head',r.neck[0],r.neck[1]-.04,r.top[0],r.top[1],1.3]]
+r.feet.forEach((f,i)=>b.push(['f'+i,f[0],f[1]-.13,f[0],f[1],1.05]))
 if(r.arm){b.push(['arm',...r.arm[0],...r.arm[1],.8]);b.push(['wp',...r.arm[1],...r.arm[2],1])}
 if(r.bow){b.push(['wp',...r.bow[0],...r.bow[1],1]);b.push(['wp',...r.bow[1],...r.bow[2],1])}
 if(r.off)b.push(['off',...r.off[0],...r.off[1],.9]);if(r.jaw)b.push(['jaw',...r.jaw[0],...r.jaw[1],.8])
@@ -55,7 +55,7 @@ function poseMesh(m,p,wave,out){
 const r=m.r,ar=m.ar,P=q=>[(q[0]-.5)*ar,1-q[1]]
 // angles are written for right-facing art: positive leans forward. Left-facing art flips the sign.
 const d=r.arm&&(m.name>'u5'&&m.name<'v')?1:-1,B={root:M()},hip=P(r.hip),neck=P(r.neck)
-B.hip=[1,0,0,1,-d*p.hx,p.hy]
+B.hip=[1,0,0,1,-d*p.hx,p.hy];r.feet.forEach((f,i)=>{const q=p.ft?.[i],[x,y]=P(f);B['f'+i]=q?mul([1,0,0,1,q[0],q[1]],about(M(),x,y,q[2])):M()})
 B.spine=about(B.hip,...hip,d*p.sp);B.head=about(B.spine,...neck,d*p.hd)
 if(r.arm){B.arm=about(B.spine,...P(r.arm[0]),d*p.arm);B.wp=about(B.arm,...P(r.arm[1]),d*p.wp)}
 if(r.off)B.off=about(B.spine,...P(r.off[0]),d*p.off)
@@ -96,7 +96,7 @@ cel:head+`uniform float k,T,seed,mode;uniform vec3 c1,c2,c3;uniform vec4 rc;
 float wl(vec2 p){vec2 i=floor(p),f=fract(p);float d=1.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(x,y),q=vec2(h21(i+g),h21(i+g+7.7));d=min(d,length(g+q-f));}return d;}
 void tone(float v,float h){float e=max(fwidth(v),.004)*1.2;float a=smoothstep(0.,e,v);vec3 c=mix(c1,c2,smoothstep(0.,e,v-.17-h));c=mix(c,c3,smoothstep(0.,e,v-.42-h));o=vec4(c*a,a)*col.a;}
 void main(){vec2 p=uv*2.-1.;float r=length(p),an=atan(p.y,p.x);
-if(mode<.5){float y=uv.y;float n=fb(vec2(p.x*2.6+seed,y*2.1-T*2.9)),m=fb(vec2(p.x*6.+seed,y*4.-T*4.6));float w=mix(.86,.16,pow(y,.75));float v=(1.-abs(p.x+(n-.5)*y*1.1)/w)*.75+(n-.5)*.9+(m-.5)*.45-y*.55+k*.35-.16;v*=smoothstep(0.,.16,y+.05*(1.-abs(p.x)));v=min(v,(1.-y)*2.);tone(v*step(.001,k),.05);}
+if(mode<.5){float y=uv.y;float n=fb(vec2(p.x*2.6+seed,y*2.1-T*2.9)),m=fb(vec2(p.x*6.+seed,y*4.-T*4.6));float w=mix(.86,.16,pow(y,.75));float v=(1.-abs(p.x+(n-.5)*y*1.1)/w)*.75+(n-.5)*.9+(m-.5)*.45-y*.55+k*.35-.16;v=min(v,(y-.1*p.x*p.x-.012)*5.5);v=min(v,(1.-y)*2.);tone(v*step(.001,k),.05);}
 else if(mode<1.5){float q=1.-pow(1.-min(k*1.5,1.),3.);vec2 wb=vec2(fb(p*3.+seed),fb(p*3.-seed))-.5;p+=wb*.34;r=length(p);float b=1.-wl(p*2.7+seed+p*k*-.5),b2=1.-wl(p*6.+seed*2.);float R=.16+.66*q;float v=R+(b-.5)*.42+(b2-.5)*.13-r;float er=b*.9+b2*.25+r*.3-(k-.28)*2.05;if(er<0.||v<0.){o=vec4(0);return;}float l=1.-wl(p*2.7+seed+p*k*-.5+vec2(-.13,.16));float h=(l-.45)*.9+(.62-k)*1.25-r*.35;float e=.03;vec3 c=mix(c1*.55,c1,smoothstep(0.,e,h+.18));c=mix(c,c2,smoothstep(0.,e,h-.12));c=mix(c,c3,smoothstep(0.,e,h-.46));float a=smoothstep(0.,.025,v)*smoothstep(0.,.03,er);o=vec4(c*a,a)*col.a;}
 else if(mode<2.5){float y=uv.y;float n=ns(vec2(y*9.-T*13.,seed))-.5,m=ns(vec2(y*26.-T*30.,seed+4.))-.5;float w=(k<.15?k/.15:1.-pow(max(0.,(k-.45)/.55),2.))*.8;float fl=1.+2.2*smoothstep(.14,0.,y)*.6;fl=1.+1.1*smoothstep(.16,0.,y);float v=w*.8*fl-abs(p.x+n*.16)+m*.12*w;v=min(v,(y-.055*p.x*p.x-.004)*16.);v*=step(.01,w);tone(v*1.3,-.1);}
 else if(mode<3.5){vec2 d=vec2(fb(uv*4.+vec2(T*1.8,seed))-.5,fb(uv*4.+vec2(seed,T*1.8))-.5);vec2 q=clamp(uv+d*.13*rc.w,0.,1.);float m=texture(s,mix(rc.xy,rc.xy+vec2(rc.z,rc.z),vec2(q.x,1.-q.y))).a;float n=fb(uv*7.-vec2(T*2.5,0.)+seed);float v=m*.58-.17+(n-.5)*.5-(1.-k)*1.3;tone(v,.02);}
@@ -167,7 +167,7 @@ atlas=upload(c);const w=document.createElement('canvas');w.width=w.height=4;cons
 /* ---------- world state ---------- */
 const cam={x:0,y:0,z:1,r:0},shake={a:0,t:0},view={w:4.9,h:2.75,base:.27,portrait:false}
 const post={bloom:.75,ab:0,rad:0,inv:0,bars:0,vig:.35,sat:1,cx:.5,cy:.5,flash:[1,1,1,0],inkA:[0,0,0],inkB:[1,1,1]}
-const world={sil:null,dim:0,dimC:[.02,.02,.06],scene:null,art:null,live:null,lift:0},units=new Map()
+const world={scroll:0,sil:null,dim:0,dimC:[.02,.02,.06],scene:null,art:null,live:null,lift:0},units=new Map()
 let parts=[],slashes=[],sprites=[],ghosts=[],tweens=[],time=0,real=0,stop=0,slow=1,speed=1,gen=0,skipping=false,running=false,last=0,onFrame=null
 function layout(){const r=cv.getBoundingClientRect();if(!r.width||!r.height)return false;dpr=Math.min(2,globalThis.devicePixelRatio||1)*quality;if(r.width*dpr>1900)dpr=1900/r.width;const w=Math.round(r.width*dpr),h=Math.round(r.height*dpr)
 const asp=w/h;view.portrait=asp<1;if(view.portrait){view.w=3.25;view.h=3.25/asp;view.base=.29}else{view.h=2.95;view.w=view.h*asp;if(view.w<4.7){view.w=4.7;view.h=4.7/asp}view.base=.27}
@@ -192,7 +192,7 @@ for(const p of parts){p.t+=dt;p.vx+=p.ax*dt;p.vy+=p.ay*dt;if(p.drag){const d=Mat
 parts=parts.filter(p=>p.t<p.life);for(const s of slashes)s.t+=dt;slashes=slashes.filter(s=>s.t<s.life);for(const g of ghosts)g.t+=dt;ghosts=ghosts.filter(g=>g.t<g.life)
 for(const u of units.values()){ // idle breathing, cloth follow-through from real movement
 const a=clamp((u.x-u.px)/dt*.11*(u.face),-1.1,1.1)||0;u.px=u.x;const vy=clamp((u.h-u.ph)/dt*.1,-.8,.8)||0;u.ph=u.h
-u.vel=lerp(u.vel,a,1-Math.exp(-dt*16));u.c1v+=((-u.vel*.7-vy*.5)-u.c1)*130*dt-u.c1v*9*dt;u.c1+=u.c1v*dt;u.c2v+=(u.c1*1.5-u.c2)*95*dt-u.c2v*7*dt;u.c2+=u.c2v*dt;u.c1=clamp(u.c1,-1.2,1.2);u.c2=clamp(u.c2,-1.5,1.5)
+u.vel=lerp(u.vel,a,1-Math.exp(-dt*16));u.gait+=dt*u.gaitRate*(u.walk>.01?1:0);u.c1v+=((-u.vel*.7-vy*.5-u.walk*(u.kind==1||u.kind==3?.16:.5))-u.c1)*130*dt-u.c1v*9*dt;u.c1+=u.c1v*dt;u.c2v+=(u.c1*1.5-u.c2)*95*dt-u.c2v*7*dt;u.c2+=u.c2v*dt;u.c1=clamp(u.c1,-1.2,1.2);u.c2=clamp(u.c2,-1.5,1.5)
 u.flash[3]=Math.max(0,u.flash[3]-dt*u.fade)}}
 function decay(dt){shake.a*=Math.exp(-dt*9);if(shake.a<.0008)shake.a=0;post.flash[3]=Math.max(0,post.flash[3]-dt*4.6)}
 
@@ -206,30 +206,50 @@ const U=[[t[0],t[3]],[t[2],t[3]],[t[2],t[1]],[t[0],t[1]]];for(const i of [0,1,2,
 const fsq=(c=[1,1,1,1])=>{for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])push(x,y,(x+1)/2,(y+1)/2,c)}
 
 function background(){if(world.art){const A=world.art,t=tex[A.img];if(!t)return;const s=Math.max(view.h*1.04,view.w*A.span/(t.w/t.h)),h=s,w=h*t.w/t.h;A.box=[-A.fx*w,-view.h*view.base-(h-view.h)*A.fy,w,h];const [x,y]=A.box,p=A.par,Q=[toClip(x,y,p),toClip(x+w,y,p),toClip(x+w,y+h,p),toClip(x,y+h,p)],U=[[0,1],[1,1],[1,0],[0,0]];for(const i of [0,1,2,0,2,3])push(Q[i][0],Q[i][1],U[i][0],U[i][1],[...A.tint,1]);flush(prog.quad,t.t);return}
-const t=tex.field;if(!t)return
-const k=view.portrait?1.62:Math.max(1.36,view.w*1.3/(view.h*1672/941)),h=view.h*k,w=h*t.w/t.h,b=-view.h*view.base-view.h*.04,R=16,d=world.dim,c=world.dimC,T=[lerp(1,c[0],d),lerp(1,c[1],d),lerp(1,c[2],d),1]
-for(let j=0;j<R;j++){const v0=j/R,v1=(j+1)/R,q=v=>{const par=v<.42?lerp(1.05,.8,v/.42):lerp(.8,.25,Math.min(1,(v-.42)/.3));return [toClip(-w/2,b+h*v,par),toClip(w/2,b+h*v,par)]},[a,e]=q(v0),[f,g]=q(v1)
-for(const [p,u,v] of [[a,0,v0],[e,1,v0],[g,1,v1],[a,0,v0],[g,1,v1],[f,0,v1]])push(p[0],p[1],u,1-v,T)}
-flush(prog.quad,t.t)}
+const t=tex.ruins,sk=tex.sky;if(!t||!sk)return
+// The floor is stretched so its far edge always sits behind the last row of fighters. Sky, ruins and floor scroll at their own speed.
+const d=world.dim,c=world.dimC,T=[lerp(1,c[0],d),lerp(1,c[1],d),lerp(1,c[2],d),1],F=.298,top=view.h*(1-view.base),z=floorTop(),low=-view.h*(view.base+.1),X=view.w*.75,w=Math.max(view.w*1.22,(top+.3-z)/(1-F)*t.w/t.h),H=w*t.h/t.w,sc=world.scroll
+const strip=(x0,y0,x1,y1,p0,p1,u,v0,v1,s0,s1)=>{const A=toClip(x0,y0,p0),B=toClip(x1,y0,p0),C=toClip(x1,y1,p1),D=toClip(x0,y1,p1),q=(x,s)=>.5+(x+sc*s)/u;for(const [p,uu,v] of [[A,q(x0,s0),v0],[B,q(x1,s0),v0],[C,q(x1,s1),v1],[A,q(x0,s0),v0],[C,q(x1,s1),v1],[D,q(x0,s1),v1]])push(p[0],p[1],uu,1-v,T)}
+const sw=Math.max(view.w*.92,(top+.55-z)*sk.w/sk.h),sh=sw*sk.h/sk.w;strip(-X*1.3,z+.3,X*1.3,z+.3+sh,.4,.4,sw,0,1,.07,.07);flush(prog.quad,sk.t)
+for(let j=0;j<8;j++){const q=j/8,r=(j+1)/8,y=k=>lerp(low,z,k),p=k=>lerp(1.06,.92,k),s=()=>.95;strip(-X,y(q),X,y(r),p(q),p(r),w,F*q,F*r,s(q),s(r))}
+strip(-X,z,X,z+(1-F)*H,.92,.92,w,F,1,.95,.95);flush(prog.quad,t.t)}
+const floorTop=()=>view.portrait?1.72:.88
 function scene(s){if(!s||s.amt<=0)return;fsq([1,1,1,1]);flush(prog.scene,atlas.t,u=>{gl.uniform1f(u.time,s.t0?time-s.t0:time);gl.uniform1f(u.mode,s.mode);gl.uniform1f(u.amt,s.amt);gl.uniform3fv(u.a,s.a);gl.uniform3fv(u.b,s.b);gl.uniform3fv(u.d,s.d);const m=Math.max(W,H);gl.uniform2f(u.asp,2*W/m,2*H/m);gl.uniform2f(u.ctr,s.cx||0,s.cy||0);gl.uniform4f(u.e,...(s.e||[0,.2,.3]),0)})}
 const tmp=new Float32Array((GX+1)*(GY+1)*2)
-function posed(u,out=tmp){const m=meshes[u.img],t=time*u.rate+u.seed,br=Math.sin(t*2.1),p={...u.pose};if(!m)return null
-const calm=u.calm;p.hy+=-.008*calm+br*.007*calm;p.sp+=br*.018*calm;p.hd+=Math.sin(t*2.1-.8)*.022*calm;p.arm+=Math.sin(t*2.1-.5)*.03*calm;p.off+=Math.sin(t*2.1-1)*.035*calm
-const big=u.kind==9?1.8:1,sway=Math.sin(t*1.9)*.07*big+Math.sin(t*3.7+1)*.025
-poseMesh(m,p,[(sway+u.c1)*(u.foe?-1:1),(Math.sin(t*1.9-1)*.13*big+Math.sin(t*4.4)*.04+u.c2)*(u.foe?-1:1)],out);return m}
+// Each fighter waits in their own way. Feet stay planted, everything above them moves.
+const sn=Math.sin,idles=[
+(t,p)=>{const b=sn(t*2.7);p.hy+=-.02+.021*b;p.sp+=.034*b;p.hd-=.04*sn(t*2.7-.8);p.arm+=.1*sn(t*2.7-.5);p.sw+=.15*sn(t*2.7-1.2);p.hx+=.014*sn(t*1.35)},
+(t,p)=>{const b=sn(t*.95);p.hx+=.022*b;p.sp+=.04*sn(t*.95-.3);p.hd+=.06*sn(t*.95-1);p.hy+=.009*sn(t*1.9);p.arm+=.04*sn(t*1.9-.6)},
+(t,p)=>{const b=sn(t*2);p.hy+=-.017+.016*b;p.sp+=.03*b;p.hd+=.035*sn(t*2-.9);p.arm+=.045*sn(t*2-.4);p.hx+=.012*sn(t)},
+(t,p)=>{const b=sn(t*1.8);p.hy+=.012*b;p.hx+=.016*sn(t*.9);p.sp+=.034*b;p.arm+=.15*sn(t*1.8-.4);p.wp+=.3*sn(t*3.1);p.off+=.2*sn(t*1.8-1.3);p.hd+=.05*sn(t*1.8-.9)},
+(t,p)=>{const b=sn(t*1.6);p.hy+=-.014+.018*b;p.sy*=1+.012*b;p.sp+=.03*b;p.arm+=.07*sn(t*1.6-.6);p.off+=.08*sn(t*1.6-.9);p.hd+=.03*sn(t*.8)},
+(t,p)=>{const b=Math.abs(sn(t*2.6));p.hy+=-.045+.055*b;p.sp+=.035*sn(t*2.6);p.hd+=.08*sn(t*1.3);p.arm+=.07*sn(t*2.6-.5);p.hx+=.014*sn(t*1.3)},
+(t,p)=>{const b=sn(t*2.1);p.hy+=-.024+.024*b;p.hx+=.02*sn(t*1.05);p.sp+=.03*b;p.hd+=.08*sn(t*.85);p.jaw+=.12+.13*sn(t*3.3);p.cp+=.3*sn(t*1.9);p.arm+=.03*b},
+(t,p)=>{const b=sn(t*2.3);p.hy+=-.015+.016*b;p.sp+=.04*b+.01*sn(t*19);p.hd+=.09*sn(t*1.2)+.018*sn(t*23);p.arm+=.07*sn(t*2.3-.6);p.sw+=.13*sn(t*2.3-1.2);p.cp+=.1*sn(t*1.7)},
+(t,p)=>{const b=sn(t*1.4);p.hy+=-.012+.016*b;p.sp+=.03*b;p.hd+=.05*sn(t*.7);p.arm+=.045*sn(t*1.4-.7);p.sw+=.06*sn(t*1.4-1.2);p.cp+=.14*sn(t*1.5)},
+(t,p)=>{const b=sn(t*1.5);p.hy+=.012*b;p.sp+=.05*b;p.hd+=.1*sn(t*.8);p.cp+=.26*sn(t*1.9);p.arm+=.03*b}]
+function posed(u,out=tmp){const m=meshes[u.img],t=time*u.rate+u.seed,p={...u.pose};if(!m)return null
+const q=S0();idles[u.kind]?.(t,q);const k=u.fps?.18:u.calm*(1-.6*u.walk);for(const n in q)p[n]+=(q[n]-(n=='sx'||n=='sy'?1:0))*k
+if(u.walk>.01){ // run cycle: each foot trades places with the other, lifting on the way forward
+const W=u.walk,g=u.gait,F=m.r.feet,dir=u.foe?-1:1,X=F.map(f=>(f[0]-.5)*m.ar),robe=u.kind==1||u.kind==3,A=robe?.5:.92,lift=robe?.07:.15;if(F.length==2){const cx=(X[0]+X[1])/2,H=(X[1]-X[0])/2;p.ft=X.map((x,i)=>{const s=i?1:-1,tx=cx+s*H*(A*Math.cos(g)+1-A),v=-s*Math.sin(g)*dir;return [(tx-x)*W,lift*Math.max(0,v)*W,-dir*.55*Math.max(0,v)*W]})}
+else p.ft=X.map((x,i)=>{const a=g+i*2.2;return [.12*Math.sin(a)*W,.1*Math.max(0,Math.cos(a)*dir)*W,0]})
+p.hy+=W*(-.045+.07*Math.abs(Math.sin(g)));p.sp+=W*(robe?.09:.17);p.hd-=W*.1;p.arm+=W*.2*Math.sin(g);p.off-=W*.22*Math.sin(g);p.sw+=W*(.25+.12*Math.sin(g*2))}
+const big=u.kind==9?1.8:1,sway=sn(t*1.9)*.09*big+sn(t*3.7+1)*.035
+poseMesh(m,p,[(sway+u.c1)*(u.foe?-1:1),(sn(t*1.9-1)*.17*big+sn(t*4.4)*.05+u.c2)*(u.foe?-1:1)],out);return m}
+const S0=zero
 // Attack drawings hold for a beat, like frames animated on twos. Movement and camera stay smooth.
 function frameOf(u){const m=meshes[u.img];if(!m)return null;if(!u.fps){posed(u);return {m,local:tmp,quad:m.quad,tip:m.tip,grip:m.grip}}
 const k=u.img+Math.floor(time*u.fps);if(u.hold?.k!=k||!u.hold){posed(u);u.hold={k,m,local:Float32Array.from(tmp),quad:m.quad,tip:m.tip,grip:m.grip}}return u.hold}
 function weaponTrail(u){const w=u.wt;if(!w)return;const m=meshes[u.img];if(!m)return;if(!stop){posed(u,null);const s=size(u),f=u.flip?-1:1,q=v=>[u.x+v[0]*s*f,u.z+u.h+v[1]*s];w.p.push({a:q([lerp(m.grip[0],m.tip[0],.3),lerp(m.grip[1],m.tip[1],.3)]),b:q([lerp(m.grip[0],m.tip[0],1.04),lerp(m.grip[1],m.tip[1],1.04)]),t:time,i:u.img})}
 w.p=w.p.filter(e=>time-e.t<w.life);const P=w.p,n=P.length;if(n<3)return;const C=[...w.col,1];for(let i=0;i<n-1;i++){if(P[i].i!=P[i+1].i)continue;const u0=1-(time-P[i].t)/w.life,u1=1-(time-P[i+1].t)/w.life,a=toClip(...P[i].a),b=toClip(...P[i].b),c=toClip(...P[i+1].a),d=toClip(...P[i+1].b);for(const [p,x,y] of [[a,u0,0],[b,u0,1],[c,u1,0],[b,u0,1],[d,u1,1],[c,u1,0]])push(p[0],p[1],x*.96,y,C)}
 flush(prog.slash,atlas.t,q=>{gl.uniform1f(q.seed,w.seed);gl.uniform1f(q.T,Math.floor(time*14))})}
-function unitQuads(u,m,local,off,col){const s=size(u),f=u.flip?-1:1,x=u.x+off[0],y=u.z+u.h+off[1],g=m.idx,cl=[]
-const sm=u.smear||0;for(let k=0;k<m.n;k++){let dx=0;if(sm){const back=f*local[k*2]/m.ar+.5,j=Math.floor(k/(GX+1));dx=-sm*Math.max(0,sm*f>0?1-back:back)*(.35+.9*Math.abs(Math.sin(j*12.9898)*43758.5%1))}cl.push(toClip(x+local[k*2]*s*f+dx,y+local[k*2+1]*s))}
+function unitQuads(u,m,local,off,col,my=1){const s=size(u),f=u.flip?-1:1,x=u.x+off[0],y=u.z+u.h+off[1],g=m.idx,cl=[]
+const sm=u.smear||0;for(let k=0;k<m.n;k++){let dx=0;if(sm){const back=f*local[k*2]/m.ar+.5,j=Math.floor(k/(GX+1));dx=-sm*Math.max(0,sm*f>0?1-back:back)*(.35+.9*Math.abs(Math.sin(j*12.9898)*43758.5%1))}cl.push(toClip(x+local[k*2]*s*f+dx,y+local[k*2+1]*s*my))}
 for(let i=0;i<g.length;i++){const k=g[i];push(cl[k][0],cl[k][1],m.uv[k*2],m.uv[k*2+1],col)}}
-function drawWeapon(u,F,col,set){const t=tex[u.img+'w'];if(!rigs[u.img].w||u.bare||!t||!F.quad)return;const s=size(u),f=u.flip?-1:1,c=F.quad.map(q=>toClip(u.x+q[0]*s*f,u.z+u.h+q[1]*s)),U=[[0,0],[1,0],[1,1],[0,1]];for(const i of [0,1,2,0,2,3])push(c[i][0],c[i][1],U[i][0],U[i][1],col);flush(prog.unit,t.t,q=>{set(q);gl.uniform2f(q.px,2/t.w,2/t.h)})}
+function drawWeapon(u,F,col,set,my=1){const t=tex[u.img+'w'];if(!rigs[u.img].w||u.bare||!t||!F.quad)return;const s=size(u),f=u.flip?-1:1,c=F.quad.map(q=>toClip(u.x+q[0]*s*f,u.z+u.h+q[1]*s*my)),U=[[0,0],[1,0],[1,1],[0,1]];for(const i of [0,1,2,0,2,3])push(c[i][0],c[i][1],U[i][0],U[i][1],col);flush(prog.unit,t.t,q=>{set(q);gl.uniform2f(q.px,2/t.w,2/t.h)})}
 function drawUnit(u){if(u.a<=.003||!tex[u.img])return;const F=frameOf(u);if(!F)return;const m=F.m;const d=world.dim*(u.lit?0:.72)*(1),T=u.tint,c=world.dimC
 if(u.trail>0&&!stop){u.tt=(u.tt||0)+1;if(u.tt%2==0)ghosts.push({u:{...u},m,local:Float32Array.from(F.local),t:0,life:.24,x:u.x})}
-const col=[lerp(T[0],c[0],d),lerp(T[1],c[1],d),lerp(T[2],c[2],d),u.a],t=tex[u.img],set=q=>{if(world.sil)gl.uniform4f(q.flash,...world.sil[1],1);else gl.uniform4fv(q.flash,u.fill||u.flash);gl.uniform4f(q.rim,...u.rimC,world.sil?0:u.rim);gl.uniform2f(q.px,2/t.w,2/t.h);gl.uniform1f(q.burn,u.burn);gl.uniform3fv(q.burnC,u.burnC)};weaponTrail(u);unitQuads(u,m,F.local,[0,0],col);flush(prog.unit,t.t,set);drawWeapon(u,F,col,set)}
+const col=[lerp(T[0],c[0],d),lerp(T[1],c[1],d),lerp(T[2],c[2],d),u.a],t=tex[u.img],set=q=>{if(world.sil)gl.uniform4f(q.flash,...world.sil[1],1);else gl.uniform4fv(q.flash,u.fill||u.flash);gl.uniform4f(q.rim,...u.rimC,world.sil?0:u.rim);gl.uniform2f(q.px,2/t.w,2/t.h);gl.uniform1f(q.burn,u.burn);gl.uniform3fv(q.burnC,u.burnC)};if(u.mirror){const rc=[col[0]*.55,col[1]*.55,col[2]*.6,u.a*u.mirror];unitQuads(u,m,F.local,[0,0],rc,-.8);flush(prog.unit,t.t,q=>{set(q);gl.uniform4f(q.rim,0,0,0,0)});drawWeapon(u,F,rc,set,-.8)}weaponTrail(u);unitQuads(u,m,F.local,[0,0],col);flush(prog.unit,t.t,set);drawWeapon(u,F,col,q=>{set(q);if(u.hot&&!world.sil)gl.uniform4fv(q.flash,u.hot)})}
 function drawGhosts(){for(const g of ghosts){const a=(1-g.t/g.life)*.5*g.u.a;unitQuads(g.u,g.m,g.local,[0,0],[1,1,1,a]);flush(prog.unit,tex[g.u.img].t,q=>{gl.uniform4f(q.flash,...g.u.trailC,.8);gl.uniform4f(q.rim,0,0,0,0);gl.uniform1f(q.burn,0)})}}
 function drawSlash(s){const k=clamp(s.t/s.life),hd=ease.out(clamp(k/.42)),tl=ease.in(clamp((k-.25)/.75))*.96,N=26,al=1-ease.in(clamp((k-.45)/.55)),c=Math.cos(s.tilt),n=Math.sin(s.tilt),P=[]
 for(let i=0;i<=N;i++){const q=lerp(tl,hd,i/N),a=s.a0+s.sweep*q,taper=Math.sin(clamp(i/N)*Math.PI*.5)*(1-(i/N)**9),wd=s.w*taper,R=s.r
@@ -241,7 +261,8 @@ let w=z*p.wx,h=z*p.wy,r=p.rot;if(p.stretch){const v=Math.hypot(p.vx,p.vy);r=Math
 quad(p.tex,p.x,p.y,w,h,r,p.col,a,p.add,p.sq,1,layer=='screen')}
 for(const s of sprites)if(s.layer==layer&&s.a>0&&!s.cel&&(s.follow?follow(s):1,1))quad(s.tex,s.x,s.y,s.w*(s.s??1),s.h*(s.s??1),s.rot||0,s.col,s.a,s.add,s.sq||1,1,layer=='screen')
 flush(prog.quad,atlas.t);for(const s of sprites)if(s.cel&&s.layer==layer&&s.a>0)drawCel(s)}
-function follow(s){const u=s.follow,m=meshes[u.img];if(!m?.tip)return;const z=size(u),f=u.flip?-1:1,q=v=>[u.x+v[0]*z*f,u.z+u.h+v[1]*z];if(s.at=='blade'){const a=q(m.grip),b=q(m.tip),L=Math.hypot(b[0]-a[0],b[1]-a[1]);s.x=lerp(a[0],b[0],.62);s.y=lerp(a[1],b[1],.62);s.rot=Math.atan2(b[1]-a[1],b[0]-a[0])-Math.PI/2;s.h=L*1.75;s.w=L*.62}
+function follow(s){const u=s.follow,m=frameOf(u);if(!m?.tip)return;const z=size(u),f=u.flip?-1:1,q=v=>[u.x+v[0]*z*f,u.z+u.h+v[1]*z];if(s.at=='blade'){const a=q(m.grip),b=q(m.tip),L=Math.hypot(b[0]-a[0],b[1]-a[1]);s.x=lerp(a[0],b[0],.62);s.y=lerp(a[1],b[1],.62);s.rot=Math.atan2(b[1]-a[1],b[0]-a[0])-Math.PI/2;s.h=L*1.75;s.w=L*.62}
+else if(s.at=='edge'){const a=q(m.grip),b=q(m.tip),L=Math.hypot(b[0]-a[0],b[1]-a[1]);s.h=L*s.size;s.w=Math.max(s.h*.7,L*.2);s.x=lerp(a[0],b[0],s.q)+(s.rot||0)*-s.h*.3;s.y=lerp(a[1],b[1],s.q)+s.h*.31}
 else if(s.at=='tip')[s.x,s.y]=q(m.tip);else{s.x=u.x+(s.ox||0);s.y=u.z+u.h+(s.oy||0)}}
 function drawCel(s){if(s.follow)follow(s);const c=Math.cos(s.rot||0),n=Math.sin(s.rot||0),w=s.w*(s.s??1)*(s.fx||1),h=s.h*(s.s??1),P=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]].map(([a,b])=>toClip(s.x+a*w*c-b*h*n,s.y+(a*w*n+b*h*c)*(s.sq||1)));const U=[[0,0],[1,0],[1,1],[0,1]];for(const i of [0,1,2,0,2,3])push(P[i][0],P[i][1],U[i][0],U[i][1],[1,1,1,s.a]);const t=AT[s.shape]||[0,0,1,1]
 flush(prog.cel,atlas.t,u=>{gl.uniform1f(u.k,s.k);gl.uniform1f(u.T,Math.floor(time*12)/12);gl.uniform1f(u.seed,s.seed);gl.uniform1f(u.mode,s.cel-1);gl.uniform3fv(u.c1,s.c[0]);gl.uniform3fv(u.c2,s.c[1]);gl.uniform3fv(u.c3,s.c[2]);gl.uniform4f(u.rc,t[0],t[1],t[2]-t[0],s.wob??1)})}
@@ -260,7 +281,7 @@ if(!gl||lost||!W)return;V=[];draws=0
 gl.bindFramebuffer(gl.FRAMEBUFFER,fbo[0].f);gl.viewport(0,0,W,H);gl.disable(gl.BLEND);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
 const sil=world.sil;if(sil){fsq([...sil[0],1]);flush(prog.quad,white1.t)}else{background();scene(world.scene);drawParts('back')}
 const list=[...units.values()].sort((a,b)=>(b.z-(b.front||0)*9)-(a.z-(a.front||0)*9))
-for(const u of list)if(u.a>.01&&u.shadow)quad('soft',u.x,u.z+.01,u.sw*u.s*(1-clamp(u.h*.35,0,.6)),.2*u.s,0,[0,0,.03],.55*u.a*u.shadow*(1-u.burn),false)
+for(const u of list)if(u.a>.01&&u.shadow){const k=u.a*u.shadow*(1-u.burn),hi=clamp(u.h*.5,0,.75),z=size(u),m=meshes[u.img];quad('soft',u.x,u.z+.035*u.s,u.sw*u.s*1.12*(1-hi*.5),.25*u.s,0,[.01,0,.04],.6*k*(1-hi*.5),false);if(m&&u.h<.12)for(const f of m.r.feet)quad('soft',u.x+(f[0]-.5)*m.ar*z*(u.flip?-1:1),u.z+(1-f[1])*z*.6,.34*u.s,.085*u.s,0,[0,0,.02],.75*k*(1-.7*u.walk),false)}
 flush(prog.quad,atlas.t);drawParts('ground');if(world.live){const A=world.art?.box,L=world.live;if(A){L.box=[A[0],A[1],A[2]*L.w,A[3]];drawLive(L)}}drawGhosts();for(const u of list)drawUnit(u)
 drawParts('world');for(const s of slashes)drawSlash(s);drawParts('top');drawParts('screen')
 // bloom and grade
@@ -277,7 +298,7 @@ cv.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true});cv.add
 document.addEventListener('visibilitychange',()=>{last=0})}
 el.prepend(cv);layout();if(!running){running=true;last=0;requestAnimationFrame(frame)}return !!gl}
 const wanted=new Set()
-function preload(list){return Promise.all(list.map(n=>{wanted.add(n);return texture(n,n=='field')}))}
+function preload(list){return Promise.all(list.map(n=>{wanted.add(n);return texture(n,n=='ruins'||n=='sky')}))}
 async function frame(t){
 if(!running)return;if(!cv.isConnected){running=false;return}
 const gap=last?t-last:16,dt=Math.min(.05,gap/1000);last=t
@@ -286,17 +307,17 @@ if(gap<250){slowN=Math.max(0,slowN+(gap>24?1:-.5));if(slowN>45&&quality>.5){qual
 if(skipping){for(let i=0;i<240&&skipping;i++){stop=0;step(.05);for(let k=0;k<6;k++)await null}}
 else step(dt*speed)
 if(t-drawn>=(cap?1000/cap-3:0)&&layout()){drawn=t;render();onFrame?.()}requestAnimationFrame(frame)}
-function unit(id,o){const u={id,x:0,z:0,h:0,s:1,a:1,face:1,flip:false,foe:false,img:'u0',pose:zero(),tint:[1,1,1],flash:[1,1,1,0],fade:7,rim:0,rimC:[1,1,1],burn:0,burnC:[1,.5,.2],lit:false,shadow:1,sw:.95,calm:1,rate:1,seed:rnd(9),fps:0,smear:0,fill:null,bare:false,wt:null,trail:0,trailC:[1,1,1],front:0,px:0,ph:0,vel:0,c1:0,c2:0,c1v:0,c2v:0,...o};u.px=u.x;units.set(id,u);return u}
+function unit(id,o){const u={id,x:0,z:0,h:0,s:1,a:1,face:1,flip:false,foe:false,img:'u0',pose:zero(),tint:[1,1,1],flash:[1,1,1,0],fade:7,rim:0,rimC:[1,1,1],burn:0,burnC:[1,.5,.2],lit:false,shadow:1,sw:.95,calm:1,rate:1,seed:rnd(9),fps:0,smear:0,walk:0,gait:0,gaitRate:15,mirror:0,hot:null,fill:null,bare:false,wt:null,trail:0,trailC:[1,1,1],front:0,px:0,ph:0,vel:0,c1:0,c2:0,c1v:0,c2v:0,...o};u.px=u.x;units.set(id,u);return u}
 function part(o){const p={x:0,y:0,vx:0,vy:0,ax:0,ay:0,drag:0,t:0,life:.5,s0:.2,s1:0,se:'lin',rot:0,vr:0,tex:'glow',col:[1,1,1],a:1,add:true,fi:0,fo:.3,stretch:0,wx:1,wy:1,sq:1,layer:'world',floor:null,...o};if(parts.length<900)parts.push(p);return p}
 function burst(n,f){for(let i=0;i<n;i++)part(f(i,n))}
 function slash(o){slashes.push({x:0,y:0,r:.8,w:.35,a0:2.4,sweep:-3.4,tilt:0,sq:.45,col:[1,.3,.2],life:.3,t:0,seed:rnd(50),...o})}
 function sprite(o){const s={k:0,seed:rnd(40),tex:'glow',x:0,y:0,w:1,h:1,rot:0,col:[1,1,1],a:1,add:true,layer:'world',s:1,...o};sprites.push(s);s.kill=()=>{sprites=sprites.filter(q=>q!=s)};return s}
-function reset(){gen++;tweens=[];parts=[];slashes=[];sprites=[];ghosts=[];units.clear();Object.assign(cam,{x:0,y:0,z:1,r:0});shake.a=0;stop=0;slow=1;skipping=false;Object.assign(world,{dim:0,dimC:[.02,.02,.06],scene:null,art:null,live:null,sil:null,lift:0});cap=0;time=0;Object.assign(post,{bloom:.75,ab:0,rad:0,inv:0,bars:0,vig:.35,sat:1,cx:.5,cy:.5,flash:[1,1,1,0]})}
+function reset(){gen++;tweens=[];parts=[];slashes=[];sprites=[];ghosts=[];units.clear();Object.assign(cam,{x:0,y:0,z:1,r:0});shake.a=0;stop=0;slow=1;skipping=false;Object.assign(world,{dim:0,dimC:[.02,.02,.06],scene:null,art:null,live:null,sil:null,lift:0,scroll:0});cap=0;time=0;Object.assign(post,{bloom:.75,ab:0,rad:0,inv:0,bars:0,vig:.35,sat:1,cx:.5,cy:.5,flash:[1,1,1,0]})}
 function settle(){ // end of an action: nothing from a skipped scene may linger
 sprites=[];world.scene=null;world.sil=null;skipping=false;slow=1;stop=0;Object.assign(post,{ab:0,rad:0,inv:0,bars:0,sat:1,cx:.5,cy:.5})}
 return {TAU,clamp,lerp,rnd,ease,hex,zero,rigs,meshes,cam,post,world,units,view,shake,tw,wait,spring,part,burst,slash,sprite,cel:(mode,o)=>sprite({cel:mode+1,add:false,...o}),unit,mount,preload,reset,settle,clearFx(){parts=[];slashes=[];sprites=[];ghosts=[]},project,depth,step,render,layout,ghostsClear:()=>ghosts=[],
 anchor(u,k){const r=rigs[u.img],m=meshes[u.img],q=k=='tip'?r.arm[2]:k=='hand'?r.arm[1]:k=='head'?r.neck:r.hip,s=size(u),ar=m?m.ar:1;return [u.x+(q[0]-.5)*ar*s*(u.flip?-1:1),u.z+u.h+(1-q[1])*s]},
 hitstop:s=>{if(!skipping)stop=Math.max(stop,s)},kick:a=>{shake.a=Math.max(shake.a,a)},flash:(c,a=1)=>{post.flash=[...c,a]},
 tipOf(u){const s={follow:u,at:'tip',x:u.x,y:u.z+u.h+.5*u.s};posed(u,null);follow(s);return [s.x,s.y]},get gl(){return gl},get reason(){return reason},get draws(){return draws},get parts(){return parts.length},get time(){return time},get W(){return W},get H(){return H},
-set speed(v){speed=v},set cap(v){cap=v},set slow(v){slow=v},get slow(){return slow},set skip(v){skipping=v},get skip(){return skipping},set onFrame(f){onFrame=f},stopLoop(){running=false},startLoop(){if(!running){running=true;last=0;requestAnimationFrame(frame)}}}
+set speed(v){speed=v},set cap(v){cap=v},halt(o){tweens=tweens.filter(t=>t.o!==o)},floorTop,set slow(v){slow=v},get slow(){return slow},set skip(v){skipping=v},get skip(){return skipping},set onFrame(f){onFrame=f},stopLoop(){running=false},startLoop(){if(!running){running=true;last=0;requestAnimationFrame(frame)}}}
 })()

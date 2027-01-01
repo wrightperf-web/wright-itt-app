@@ -63,8 +63,8 @@ return out}
 
 /* ---------- stage binding ---------- */
 // Spots are [x, depth]. Landscape x values are for a 4.9-unit view and stretch with the screen.
-const spots={l:{hero:[[-.92,.52],[-1.95,.6],[-1.5,.04],[-.5,.02]],boss:[1.35,.24],lead:[1.62,.42],adds:[[.7,.03],[2.2,-.05],[.66,.7]],trio:[[.95,.6],[.85,.0],[1.85,.26]]},
-p:{hero:[[-.52,1.14],[-1.1,1.62],[-1.08,.52],[-.4,.05]],boss:[.76,.8],lead:[.8,1.02],adds:[[.42,.2],[1.12,.04],[.9,2.0]],trio:[[.88,1.5],[.5,.78],[1.02,.06]]}}
+const spots={l:{hero:[[-.95,.44],[-2.0,.5],[-1.52,.02],[-.5,.0]],boss:[1.35,.2],lead:[1.62,.36],adds:[[.7,.02],[2.2,-.05],[.64,.56]],trio:[[.95,.5],[.85,.0],[1.85,.22]]},
+p:{hero:[[-.48,.98],[-1.1,1.38],[-1.08,.42],[-.38,.0]],boss:[.76,.62],lead:[.8,.84],adds:[[.42,.14],[1.12,.0],[.72,1.5]],trio:[[.88,1.3],[.5,.66],[1.02,.0]]}}
 const bulk={6:[.74,1.12],7:[.98,1.34],8:[1.05,1.38],9:[1.15,1.5]}
 function spot(p,k){let v=Stage.view,S=v.portrait?spots.p:spots.l,m=v.portrait?1:Math.min(1.1,v.w/5.1),q
 if(!p.foe)q=S.hero[k];else if(p.boss)q=b.foes.length>1||b.foes.some(x=>!x.boss)?S.lead:S.boss;else{let boss=b.foes.some(x=>x.boss),n=b.foes.filter(x=>!x.boss).indexOf(p)%3;q=(boss?S.adds:S.trio)[n]}
@@ -73,14 +73,14 @@ let viewKey='',turnRing=null
 function syncUnits(){
 let v=Stage.view,key=v.portrait+v.w.toFixed(2),moved=key!=viewKey;viewKey=key
 ;[...b.party.map((p,k)=>[p,k]),...b.foes.map((p,k)=>[p,k])].forEach(([p,k])=>{let u=Stage.units.get(p.id),[x,z]=spot(p,k);p.shown??=p.h
-if(!u){if(!p.h)return;let sz=p.foe?bulk[p.e][p.boss?1:0]*(v.portrait?.92:1):1;u=Stage.unit(p.id,{img:'u'+(p.foe?p.e:p.i),foe:!!p.foe,kind:p.foe?p.e:p.i,s:sz,hs:sz,hx:x,hz:z,x:x+(p.foe?1.5:-1.5),z,a:0,sw:p.foe?[1.5,1.1,1,1][p.e-6]:.95,rate:p.foe&&p.boss?.8:1});u.px=u.x
-let enter=()=>{u.pose.sp=.22;u.pose.lean=.12;Stage.tw(u,{a:1},200);Stage.tw(u,{x:u.hx},430,Stage.ease.out).then(()=>{Moves.dust(u.x,u.z,4);Moves.rest(u,300)})};Stage.wait(60*k).then(enter)}
+if(!u){if(!p.h)return;let sz=p.foe?bulk[p.e][p.boss?1:0]*(v.portrait?.92:1):1;u=Stage.unit(p.id,{img:'u'+(p.foe?p.e:p.i),foe:!!p.foe,kind:p.foe?p.e:p.i,s:sz,hs:sz,hx:x,hz:z,x,z,a:b.moving?1:0,sw:p.foe?[1.5,1.1,1,1][p.e-6]:.95,rate:p.foe&&p.boss?.8:1});u.px=u.x
+if(b.moving)return;let enter=()=>{u.x=u.hx+(p.foe?1.2:-1.2);u.px=u.x;u.pose.sp=.22;u.pose.lean=.12;Stage.tw(u,{a:1},200);Stage.tw(u,{x:u.hx},430,Stage.ease.out).then(()=>{Moves.dust(u.x,u.z,4);Moves.rest(u,300)})};Stage.wait(60*k).then(enter)}
 else if(moved||u.hx!=x||u.hz!=z){u.hx=x;u.hz=z;if(moved){u.x=x;u.z=z}else Stage.tw(u,{x,z},300,Stage.ease.io)}})}
 function plates(){ // names, HP and break pips follow the units on screen
 let box=root.querySelector('.plates');if(!box)return;let v=Stage.view,n=0
 if(v.portrait+v.w.toFixed(2)!=viewKey)syncUnits()
 for(let el of box.children){let u=Stage.units.get(el.dataset.u);if(!u||u.dead||u.a<.3){el.style.visibility='hidden';continue}let [x,y]=Stage.project(u.x,u.z);el.style.visibility='';el.style.transform='translate('+(x*box.clientWidth).toFixed(1)+'px,'+(y*box.clientHeight).toFixed(1)+'px)'}
-if(turnRing&&b?.actor){let u=Stage.units.get(b.actor.id);if(u){turnRing.x=u.x;turnRing.y=u.z+.02;turnRing.rot=Stage.time*.7;turnRing.a=.55+.25*Math.sin(Stage.time*5)}}}
+habits();if(turnRing&&b?.actor){let u=Stage.units.get(b.actor.id);if(u){turnRing.x=u.x;turnRing.y=u.z+.02;turnRing.rot=Stage.time*.7;turnRing.a=.55+.25*Math.sin(Stage.time*5)}}}
 // Simple picture mode for browsers without WebGL2.
 function flatArt(p){if(Stage.gl)return '';let u=Stage.units.get(p.id);return u?'<span class="flatart '+(p==b.actor?'on':'')+'" id="art-'+p.id+'" style="height:'+(u.s*100/Stage.view.h).toFixed(1)+'cqh"><img alt="" src="'+u.img+'.webp">'+(Stage.rigs[u.img].w?'<img alt="" src="'+u.img+'w.webp">':'')+'</span>':''}
 function plateHtml(p){return p.foe?'<div class="plate" data-u="'+p.id+'">'+flatArt(p)+'<button class="hp foehp" id="p-'+p.id+'" aria-label="Target '+foeName(p)+'" onclick="event.stopPropagation();pickFoe(\''+p.id+'\')"><span class="n">'+p.shown+'</span>'+meter(p.shown,p.max)+'<span class="pips">'+Array.from({length:p.need},(_,n)=>'<i class="'+(n<p.brk?'on':'')+'"></i>').join('')+'</span></button></div>'
@@ -95,10 +95,10 @@ root.innerHTML=`<section class="battle loading" onclick="tapStage(event)"><div c
 <div class="timeline"></div><div class="plates"></div><div class="numbers"></div><div class="titles"></div><div class="skiphint">Tap to skip ▸▸</div><div class="console"><div class="turnline"></div><div class="skills"></div></div></section>`
 globalThis.Lobby?.leave();let el=root.querySelector('.battle');el.style.setProperty('--pace',1/fast);Stage.reset();Stage.speed=fast;Stage.onFrame=plates;viewKey='';turnRing=null
 el.classList.toggle('flat',!Stage.mount(el))
-let need=['field',...b.party.flatMap(p=>['u'+p.i,'a'+p.i]),...new Set(b.waves.flat().map(f=>'u'+f.e)),...(b.e==9?['u7']:[])]
+let need=['ruins','sky',...b.party.flatMap(p=>['u'+p.i,'a'+p.i]),...new Set(b.waves.flat().map(f=>'u'+f.e)),...(b.e==9?['u7']:[])]
 return Stage.preload([...new Set(need)]).then(()=>el.classList.remove('loading'))}
 function draw(){
-if(!root.querySelector('.battle')){let me=b;me.ready=buildBattle();return me.ready.then(()=>{if(b===me)draw()})}
+if(!root.querySelector('.battle')){let me=b;me.ready=buildBattle();return me.ready.then(async()=>{if(b!==me)return;await travel(true);if(b===me)draw()})}
 let p=b.actor,enemy=p.foe,q=x=>root.querySelector(x);syncUnits()
 q('.timeline').innerHTML=order().slice(0,7).map(x=>'<div class="'+(x.foe?'enemy':'')+'">'+pic(x.foe?x.e:x.i)+'</div>').join('')
 q('.plates').innerHTML=[...b.party,...b.foes].filter(x=>x.h>0).map(plateHtml).join('')
@@ -107,6 +107,19 @@ q('.skills').innerHTML=enemy?'<div class="enemyturn">'+(isHeavy(p)?heavy[p.e]+' 
 let waited=b.banner&&b.waves.length>1;if(waited)banner(b.wave==b.waves.length-1?'Final wave':'Wave '+(b.wave+1))
 paint();turnRing?.kill();turnRing=Stage.sprite({tex:'magic',layer:'ground',w:1.15,h:1.15,sq:.33,col:enemy?[1,.35,.25]:[1,.85,.45],a:0});plates()
 let wait=waited?950:b.banner?600:enemy?380:260;b.banner=false;if(enemy||auto)timer=setTimeout(()=>act(enemy?0:choose()),wait/fast)}
+// The party runs on to the next group. The ground scrolls, the enemies come into view.
+async function travel(first){
+if(!Stage.gl)return;let me=b,el=root.querySelector('.battle'),W=Stage.world,from=W.scroll,D=first?4.4:7.2,hs,fs
+b.moving=true;el.classList.add('moving');syncUnits();b.party.forEach(p=>{let u=Stage.units.get(p.id);if(u){Stage.halt(u.pose);Moves.rest(u,150)}})
+hs=alive().map(p=>Stage.units.get(p.id)).filter(Boolean);fs=foes().map(p=>Stage.units.get(p.id)).filter(Boolean)
+let back=first?view0()*.62:0,go={q:0,get v(){return this.q},set v(q){this.q=q;W.scroll=from+D*q;fs.forEach(u=>{u.x=u.hx+D*(1-q);u.px=u.x});if(first)hs.forEach(u=>{u.x=u.hx-back*(1-Math.min(1,q*1.35))})}};go.v=0
+hs.forEach((u,k)=>{u.gait=0;u.gaitRate=15+k%3;Stage.tw(u,{walk:1},first?1:160)})
+let steps=true;(async()=>{let n=0;while(steps&&b===me){await Stage.wait(200);if(!steps||b!==me)return;let u=hs[n++%hs.length];Moves.dust(u.x-.25,u.z,2,.6);Moves.sfx('step')}})()
+await Stage.tw(go,{v:1},first?1550:2300,t=>1-Math.pow(1-t,1.45));steps=false;if(b!==me)return
+hs.forEach(u=>{Stage.tw(u,{walk:0},190);Moves.dust(u.x+.2,u.z,3);u.pose.sp=-.1;Moves.rest(u,320)});fs.forEach((u,k)=>Stage.wait(k*90).then(()=>Moves.fidget(u)));await Stage.wait(300);if(b!==me)return;b.moving=false;el.classList.remove('moving')}
+const view0=()=>Stage.view.w
+let nextHabit=0
+function habits(){if(busy||!b||b.moving||Stage.time<nextHabit)return;nextHabit=Stage.time+2.2+Math.random()*2.6;let L=[...alive(),...foes()].map(p=>Stage.units.get(p.id)).filter(u=>u&&!u.fid&&!u.dead&&u.fps==0);if(L.length)Moves.fidget(L[Math.floor(Math.random()*L.length)])}
 function banner(text,cls=''){let box=root.querySelector('.titles');if(box)box.innerHTML='<div class="wavebanner '+cls+'">'+text+'</div>'}
 function tapStage(e){if(e.target.closest('button'))return;let el=root.querySelector('.battle');if(el.classList.contains('cine')){Stage.skip=true;return}
 let r=el.getBoundingClientRect(),best=null,d0=.17*Math.min(r.width,r.height)+20;for(let f of foes()){let u=Stage.units.get(f.id);if(!u)continue;let [x,y]=Stage.project(u.x,u.z,.5*u.s),d=Math.hypot(x*r.width-e.clientX+r.left,y*r.height-e.clientY+r.top);if(d<d0){d0=d;best=f}}if(best)pickFoe(best.id)}
@@ -133,6 +146,7 @@ buff(){rows.filter(r=>r.kind=='buff').forEach(r=>number(r.id,r.text,'shield'))}}
 async function act(j){
 if(busy||!b)return;let p=b.actor;if(!p.foe&&(j==2&&p.charge<2||j==1&&p.cd))return
 busy=true;clearTimeout(timer);let me=b;await me.ready;if(b!==me)return
+for(let u of Stage.units.values())if(u.fid){Stage.halt(u.pose);Stage.halt(u);Object.assign(u.pose,Stage.zero());u.h=0;u.wt=null;u.fid=false}
 root.querySelectorAll('.skills button').forEach(el=>el.disabled=true);turnRing?.kill();turnRing=null
 let aimed=p.foe?null:aim(),out=resolve(j),H=book(out),U=id=>Stage.units.get(id),hitIds=out.filter(o=>o[0][0]==(p.foe?'h':'f')).map(o=>o[0]),T=[...new Set(hitIds)].map(U).filter(Boolean),u=U(p.id)
 root.querySelector('.turnline').innerHTML='<b>'+(p.foe?foeName(p):names[p.i])+'</b> &nbsp; '+(p.foe?b.wasHeavy?heavy[p.e]:'Attack':skills[p.i][j])
@@ -145,7 +159,8 @@ for(let x of [...b.party,...b.foes]){x.shown=x.h;let v=U(x.id);if(v&&!x.h&&!v.de
 b.foes=b.foes.filter(x=>x.h>0)
 if(!alive().length||!foes().length){await Stage.wait(520);if(b!==me)return
 if(!foes().length&&b.wave==b.waves.length-1){banner('Victory','win');Moves.sfx('heal');for(let x of alive()){let v=U(x.id);Stage.tw(v,{h:.22},170).then(()=>Stage.tw(v,{h:0},170,Stage.ease.in));Moves.embers(v.x,v.z+.2,[1,.85,.4],10)}await Stage.wait(1150);if(b!==me)return}
-for(let [id,v] of Stage.units)if(v.foe)Stage.units.delete(id)}
+for(let [id,v] of Stage.units)if(v.foe)Stage.units.delete(id)
+if(alive().length&&b.wave<b.waves.length-1){b.wave++;spawn();b.msg='Another wave approaches';await travel();if(b!==me)return}}
 advance()}
 (globalThis.Lobby?.title||home)()
 for(let i=0;i<6;i++)new Image().src='a'+i+'.webp'

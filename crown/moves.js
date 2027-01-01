@@ -28,7 +28,7 @@ function circle(x,z,c,s=1.3,ms=900){const o=sprite({tex:'magic',x,y:z+.03,col:c,
 function gather(x,y,c,n=22,r=1.1){burst(n,()=>{const a=rnd(TAU),d=r*rnd(.6,1.1),t=rnd(.25,.45);return {tex:'streak',col:c,x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,vx:-Math.cos(a)*d/t,vy:-Math.sin(a)*d/t,life:t,t:-rnd(.25),s0:.07,s1:.03,stretch:.55,wy:.35,fi:.3,fo:.8}})}
 function aura(u,c,ms=500){tw(u,{rim:1},ms*.4);u.rimC=c;burst(Math.round(ms/26),i=>({tex:'streak',col:c,x:u.x+rnd(-.5,.5)*u.s,y:u.z+rnd(.1),vx:0,vy:rnd(1.4,3.2),life:rnd(.3,.6),t:-rnd(ms/1000),s0:.12,s1:.05,stretch:.35,wy:.3,fi:.3,a:.8}));ring(u.x,u.z+.02,c,2,ms,.32,'ring','ground')}
 function after(u,c){u.trail=1;u.trailC=c}
-function calmDown(u){u.trail=0;u.fps=0;u.smear=0;u.fill=null;u.bare=false;u.rim=0;u.front=0;u.lit=false}
+function calmDown(u){u.hot=null;u.mirror=0;u.walk=0;u.trail=0;u.fps=0;u.smear=0;u.fill=null;u.bare=false;u.rim=0;u.front=0;u.lit=false}
 
 /* ---------- body language ---------- */
 async function windup(u,ms=150){return pose(u,{hx:-.06,hy:-.07,sp:-.2,hd:.12,arm:-.35,wp:-.3,cp:.15},ms,E.out)}
@@ -49,12 +49,12 @@ const osc=(f0,f1,len,g,type='sine',at=0)=>{const o=ctx.createOscillator(),a=ctx.
 ;({whoosh(){noise(.24,500,3200,.16,'bandpass',1.2)},slash(){noise(.2,7000,900,.3,'bandpass',.8);osc(1900,500,.12,.05,'triangle')},hit(){noise(.16,2600,160,.5);osc(190,48,.2,.5)},heavy(){noise(.5,1900,70,.7);osc(120,30,.6,.8);osc(70,24,.8,.5)},
 boom(){noise(1.1,1500,40,.85);osc(95,22,1.1,.9);noise(.1,8000,2000,.3,'highpass')},shot(){noise(.12,5000,1200,.24,'bandpass',2);osc(820,160,.14,.14,'triangle')},magic(){[620,930,1240].forEach((f,i)=>osc(f,f*1.5,.4,.06,'sine',i*.05));noise(.4,900,4200,.06,'bandpass',3)},
 heal(){[523,659,784,1047].forEach((f,i)=>osc(f,f,.55,.09,'sine',i*.07))},charge(){osc(90,640,.75,.12,'sawtooth');noise(.75,200,5200,.16,'bandpass',2.5)},cut(){noise(.4,300,6500,.34,'bandpass',.7);osc(1400,1400,.5,.05,'triangle',.06)},
-roar(){osc(150,55,.9,.35,'sawtooth');osc(97,40,.9,.3,'square');noise(.9,900,180,.4)},guard(){osc(1250,1180,.5,.13,'triangle');osc(1870,1800,.4,.07);noise(.08,6000,3000,.2,'highpass')},tick(){osc(1500,900,.05,.07,'triangle')}})[k]?.()}catch{}}
+roar(){osc(150,55,.9,.35,'sawtooth');osc(97,40,.9,.3,'square');noise(.9,900,180,.4)},guard(){osc(1250,1180,.5,.13,'triangle');osc(1870,1800,.4,.07);noise(.08,6000,3000,.2,'highpass')},step(){noise(.06,420,120,.1)},tick(){osc(1500,900,.05,.07,'triangle')}})[k]?.()}catch{}}
 
 /* ---------- cinematics ---------- */
 // Take the caster to another space: everyone else leaves the frame.
 function arena(u,sc,o={}){world.scene={amt:1,t0:0,...sc};for(const v of S.units.values())if(v!=u)v.hide=v.hide??v.a,v.a=0;Object.assign(u,{x:o.x??-.1,z:0,h:(view.h*(.5-view.base))-(o.s??(view.portrait?1.55:1.75))*.5+(o.y||0),s:o.s??(view.portrait?1.55:1.75),shadow:0,lit:true,a:1});Object.assign(cam,{x:0,y:0,z:1,r:0})}
-function field(u,show=true){world.scene=null;for(const v of S.units.values())if(v.hide!=null){v.a=v.dead?0:v.hide;v.hide=null}Object.assign(u,{fill:null,smear:0,s:u.hs,h:0,x:u.hx,z:u.hz,shadow:1,rim:0,a:show?1:0})}
+function field(u,show=true){world.scene=null;for(const v of S.units.values())if(v.hide!=null){v.a=v.dead?0:v.hide;v.hide=null}Object.assign(u,{fill:null,smear:0,hot:null,mirror:0,s:u.hs,h:0,x:u.hx,z:u.hz,shadow:1,rim:0,a:show?1:0})}
 // A held silhouette frame: flat page, flat figures.
 async function still(ms,page,figure){if(S.skip)return;world.sil=[page,figure];await wait(ms);world.sil=null}
 async function ink(ms=120,a=[0,0,0],b=white){post.inkA=a;post.inkB=b;post.inv=1;await wait(ms);post.inv=0}
@@ -121,6 +121,18 @@ else{pose(u,{sp:-.3,hd:-.35,cp:-.35},220);const p0=S.anchor(u,'head');gather(p0[
 for(let k=0;k<20;k++){burst(7,()=>{const tx=x+rnd(-.9,.9),ty=z+rnd(-.1,.9),f=rnd(.26,.4);return {tex:rnd()<.6?'smoke':'glow',col:rnd()<.3?[1,.62,.18]:rnd()<.5?c:[.75,.13,.04],a:.42,x:p[0],y:p[1]-.1,vx:(tx-p[0])/f,vy:(ty-p[1])/f,life:f+.2,s0:.18,s1:1.5,rot:rnd(6),vr:rnd(-4,4),fo:.45,layer:'top'}});S.kick(.045);if(k>6&&k%3==0)H.hit(.1,{pow:.5,stop:0,quiet:true});await wait(36)}S.flash(c2,.8);blast(x,z,c,c2,1.2);H.hit(1,{pow:1.5,stop:.15,big:true})}
 await wait(420);world.scene&&tw(world.scene,{amt:0},240);rest(u);T.concat(u).forEach(calmDown);u.a=1;dim(0,300);await wide(360);ui.cine(false)}}
 const kit={S,tw,wait,E,rnd,cam,post,world,view,part,burst,slash,sprite,TAU,lerp,hex,col,foeCol,white,pose,rest,mid,look,wide,dim,dust,sparks,embers,ring,boom,blast,crack,circle,gather,aura,after,calmDown,dash,strikePose,leapHome,windup,swing,flinch,sfx,still,ink,finale,outro,zone,bolt,confetti,orb,field}
+// Small habits while waiting.
+const fidgets=[async u=>{sfx('whoosh');u.wt={p:[],life:.16,col:[1,.9,.75],seed:2};await pose(u,{sw:-6.283,arm:-.2},520,E.io);u.pose.sw=0;u.wt=null;await rest(u,220)},
+async u=>{await pose(u,{hy:.02,arm:-.14},260);await pose(u,{hy:-.015,arm:.05},110,E.in);const q=S.tipOf(u);ring(u.x+.25,u.z+.03,col[1][0],1.3,420,.32,'ring','ground');embers(q[0],q[1]-.2,col[1][1],8,.3,.3);await rest(u,300)},
+async u=>{await pose(u,{off:-.16,sp:-.08,arm:-.1,hd:.08},420);await wait(260);await rest(u,380)},
+async u=>{for(let k=0;k<10;k++){const q=S.tipOf(u);part({tex:'star',x:q[0],y:q[1],col:col[3][k%2],vy:.3,life:.5,s0:.16,s1:0,rot:rnd(3)});u.pose.wp=Math.sin(k*.9)*.5;u.pose.arm=Math.cos(k*.9)*.12-.1;await wait(55)}await rest(u,260)},
+async u=>{await pose(u,{off:-.3,sp:-.07},240);await pose(u,{off:.08,hy:-.03},90,E.in);dust(u.x+.3,u.z,4);S.kick(.012);await rest(u,320)},
+async u=>{await pose(u,{hy:-.1,sy:.93},110);tw(u,{h:.24},150,E.out).then(()=>tw(u,{h:0},150,E.in).then(()=>dust(u.x,u.z,3)));await rest(u,300)},
+async u=>{await pose(u,{hy:-.06,hd:.14,jaw:-.1},320);await pose(u,{hy:.03,hd:-.3,jaw:.5},150,E.back);for(let k=0;k<3;k++){u.pose.hd=-.3+(k%2)*.07;await wait(70)}await rest(u,320)},
+async u=>{for(let k=0;k<7;k++){u.pose.hd=(k%2?1:-1)*.1;u.pose.sp=(k%2?1:-1)*.03;await wait(45)}await rest(u,200)},
+async u=>{u.wt={p:[],life:.2,col:foeCol[8][0],seed:5};await pose(u,{sw:-1.1,arm:-.2},420);await pose(u,{sw:0,arm:0},260,E.in);u.wt=null;dust(u.x-.5*u.s,u.z,4)},
+async u=>{await pose(u,{sp:-.16,cp:-.4,hd:-.2},420);await pose(u,{sp:.08,cp:.35,hd:.12},240,E.in);const q=S.anchor(u,'head');for(let k=0;k<7;k++)part({tex:'smoke',col:foeCol[9][k%2],x:q[0]-.35*u.s,y:q[1]+.08,vx:-rnd(.4,1.3),vy:rnd(-.1,.5),life:rnd(.4,.8),s0:.12,s1:.5,a:.5,rot:rnd(6)});await rest(u,420)}]
+async function fidget(u){u.fid=true;await fidgets[u.kind]?.(u);u.fid=false}
 const ui={title(){},cine(){}}
-return {hero,foe,ui,kit,col,foeCol,sfx,flinch,fall,boom,sparks,rest,pose,look,wide,dust,embers,ring,calmDown,mid}
+return {fidget,hero,foe,ui,kit,col,foeCol,sfx,flinch,fall,boom,sparks,rest,pose,look,wide,dust,embers,ring,calmDown,mid}
 })()

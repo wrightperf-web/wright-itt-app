@@ -1,5 +1,5 @@
 // Newest code when online, cached copy when offline. Raise VERSION with every release.
-const VERSION='crown-v0.6.0',FILES=['./','game.js','expansion.js','stage.js','moves.js','finishers.js','lobby.js','battle.js','battle.css','manifest.json','icon-192.png','city.webp','field.webp','icons.webp','kael.webp','u0w.webp','a0w.webp','u7w.webp','u8w.webp','a2w.webp',...Array.from({length:10},(_,i)=>'u'+i+'.webp'),...Array.from({length:6},(_,i)=>'a'+i+'.webp')]
+const VERSION='crown-v0.7.0',FILES=['./','game.js','expansion.js','stage.js','moves.js','finishers.js','lobby.js','battle.js','battle.css','manifest.json','icon-192.png','city.webp','ruins.webp','sky.webp','icons.webp','kael.webp','u0w.webp','a0w.webp','u7w.webp','u8w.webp','a2w.webp',...Array.from({length:10},(_,i)=>'u'+i+'.webp'),...Array.from({length:6},(_,i)=>'a'+i+'.webp')]
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))))})
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('crown-')&&k!=VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))
 self.addEventListener('fetch',e=>{
