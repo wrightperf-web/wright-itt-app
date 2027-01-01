@@ -68,7 +68,7 @@ for(let b=0;b<L.length;b++){const q=w[b];if(q<.004)continue;const t=L[b];X+=q*(t
 X=X*p.sx-d*p.lean*Y;Y*=p.sy;const cy=Y-.45;out[k*2]=X*c-cy*s;out[k*2+1]=X*s+cy*c+.45}}
 
 /* ---------- GL ---------- */
-let quality=1,slowN=0,cv,gl,prog={},tex={},fbo=[],atlas,white1,ready=false,W=0,H=0,dpr=1,lost=false
+let reason='',quality=1,slowN=0,cv,gl,prog={},tex={},fbo=[],atlas,white1,ready=false,W=0,H=0,dpr=1,lost=false
 const buf={}
 const VS2=`#version 300 es
 in vec2 p;in vec2 t;in vec4 c;out vec2 uv;out vec4 col;void main(){uv=t;col=c;gl_Position=vec4(p,0.,1.);}`
@@ -244,7 +244,7 @@ pass(prog.post,fbo[0],null,u=>{gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.T
 /* ---------- API ---------- */
 function build(){prog={};for(const k in FS)prog[k]=mk(FS[k]);buf.v=gl.createBuffer();gl.bindVertexArray(gl.createVertexArray());gl.bindBuffer(gl.ARRAY_BUFFER,buf.v);for(const [i,n,o] of [[0,2,0],[1,2,8],[2,4,16]]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,32,o)}tex={};fbo=[];W=H=0;makeAtlas()}
 function mount(el){ // one canvas lives for the whole session and is moved into each battle
-if(!cv){cv=document.createElement('canvas');cv.className='gl';try{gl=cv.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});if(gl)build()}catch(e){console.warn(e);gl=null}
+if(!cv){cv=document.createElement('canvas');cv.className='gl';try{gl=cv.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});if(gl)build();else reason='no WebGL2'}catch(e){console.warn(e);gl=null;reason=String(e.message||e).slice(0,160)}
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true});cv.addEventListener('webglcontextrestored',()=>{build();lost=false;preload([...wanted])})
 document.addEventListener('visibilitychange',()=>{last=0})}
 el.prepend(cv);layout();if(!running){running=true;last=0;requestAnimationFrame(frame)}return !!gl}
@@ -269,6 +269,6 @@ sprites=[];world.scene=null;world.cut=null;world.sil=null;skipping=false;slow=1;
 return {TAU,clamp,lerp,rnd,ease,hex,zero,rigs,meshes,cam,post,world,units,view,shake,tw,wait,spring,part,burst,slash,sprite,unit,mount,preload,reset,settle,project,depth,step,render,layout,ghostsClear:()=>ghosts=[],
 anchor(u,k){const r=rigs[u.img],m=meshes[u.img],q=k=='tip'?r.arm[2]:k=='hand'?r.arm[1]:k=='head'?r.neck:r.hip,s=size(u),ar=m?m.ar:1;return [u.x+(q[0]-.5)*ar*s*(u.flip?-1:1),u.z+u.h+(1-q[1])*s]},
 hitstop:s=>{if(!skipping)stop=Math.max(stop,s)},kick:a=>{shake.a=Math.max(shake.a,a)},flash:(c,a=1)=>{post.flash=[...c,a]},
-get gl(){return gl},get draws(){return draws},get parts(){return parts.length},get time(){return time},get W(){return W},get H(){return H},
+get gl(){return gl},get reason(){return reason},get draws(){return draws},get parts(){return parts.length},get time(){return time},get W(){return W},get H(){return H},
 set speed(v){speed=v},set slow(v){slow=v},get slow(){return slow},set skip(v){skipping=v},get skip(){return skipping},set onFrame(f){onFrame=f},stopLoop(){running=false},startLoop(){if(!running){running=true;last=0;requestAnimationFrame(frame)}}}
 })()

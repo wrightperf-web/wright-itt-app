@@ -81,8 +81,10 @@ let box=root.querySelector('.plates');if(!box)return;let v=Stage.view,n=0
 if(v.portrait+v.w.toFixed(2)!=viewKey)syncUnits()
 for(let el of box.children){let u=Stage.units.get(el.dataset.u);if(!u||u.dead||u.a<.3){el.style.visibility='hidden';continue}let [x,y]=Stage.project(u.x,u.z);el.style.visibility='';el.style.transform='translate('+(x*box.clientWidth).toFixed(1)+'px,'+(y*box.clientHeight).toFixed(1)+'px)'}
 if(turnRing&&b?.actor){let u=Stage.units.get(b.actor.id);if(u){turnRing.x=u.x;turnRing.y=u.z+.02;turnRing.rot=Stage.time*.7;turnRing.a=.55+.25*Math.sin(Stage.time*5)}}}
-function plateHtml(p){return p.foe?'<div class="plate" data-u="'+p.id+'"><button class="hp foehp" id="p-'+p.id+'" aria-label="Target '+foeName(p)+'" onclick="event.stopPropagation();pickFoe(\''+p.id+'\')"><span class="n">'+p.shown+'</span>'+meter(p.shown,p.max)+'<span class="pips">'+Array.from({length:p.need},(_,n)=>'<i class="'+(n<p.brk?'on':'')+'"></i>').join('')+'</span></button></div>'
-:'<div class="plate" data-u="'+p.id+'"><div class="hp" id="p-'+p.id+'">'+names[p.i]+' · <span class="n">'+p.shown+'</span>'+meter(p.shown,p.max)+'</div></div>'}
+// Simple picture mode for browsers without WebGL2.
+function flatArt(p){if(Stage.gl)return '';let u=Stage.units.get(p.id);return u?'<img class="flatart '+(p==b.actor?'on':'')+'" id="art-'+p.id+'" alt="" src="'+u.img+'.webp" style="height:'+(u.s*100/Stage.view.h).toFixed(1)+'cqh">':''}
+function plateHtml(p){return p.foe?'<div class="plate" data-u="'+p.id+'">'+flatArt(p)+'<button class="hp foehp" id="p-'+p.id+'" aria-label="Target '+foeName(p)+'" onclick="event.stopPropagation();pickFoe(\''+p.id+'\')"><span class="n">'+p.shown+'</span>'+meter(p.shown,p.max)+'<span class="pips">'+Array.from({length:p.need},(_,n)=>'<i class="'+(n<p.brk?'on':'')+'"></i>').join('')+'</span></button></div>'
+:'<div class="plate" data-u="'+p.id+'">'+flatArt(p)+'<div class="hp" id="p-'+p.id+'">'+names[p.i]+' · <span class="n">'+p.shown+'</span>'+meter(p.shown,p.max)+'</div></div>'}
 function showHp(p){let el=root.querySelector('#p-'+p.id);if(!el)return;el.querySelector('.n').textContent=p.shown;el.querySelector('.meter i').style.width=100*p.shown/p.max+'%'}
 function paint(){ // light refresh after picking a target
 let f=aim();root.querySelectorAll('.foehp').forEach(el=>el.classList.toggle('aimed',!!f&&el.id=='p-'+f.id));let bar=root.querySelector('.bossinfo');if(bar)bar.innerHTML=bossBar()
@@ -137,7 +139,7 @@ root.querySelector('.turnline').innerHTML='<b>'+(p.foe?foeName(p):names[p.i])+'<
 if(Stage.gl&&u&&(T.length||!p.foe)){
 if(!p.foe&&j==2||p.foe&&b.wasHeavy){await Stage.preload(['heroes','cast']);if(b!==me)return;if(s.cine===false)Stage.skip=true}
 if(p.foe)await(b.wasHeavy?Moves.foe.heavy(u,T,H,heavy[p.e]):Moves.foe.basic(u,T[0],H));else await Moves.hero[p.i][j](u,U(aimed.id),T.length?T:[U(aimed.id)],H,b.party.filter(x=>x.h>0||x.shown>0).map(x=>U(x.id)))}
-else{H.hit(1);H.heal();H.buff();await new Promise(ok=>setTimeout(ok,500/fast))}
+else{let art=q=>root.querySelector('#art-'+q),me1=art(p.id);if(me1){if(!p.foe)me1.src='a'+p.i+'.webp';me1.classList.add(p.foe?'goL':'goR')}await new Promise(ok=>setTimeout(ok,260/fast));if(b!==me)return;H.hit(1);H.heal();H.buff();T.forEach(v=>art(v.id)?.classList.add('struck'));await new Promise(ok=>setTimeout(ok,560/fast))}
 if(b!==me)return;Stage.settle();Moves.ui.cine(false)
 for(let x of [...b.party,...b.foes]){x.shown=x.h;let v=U(x.id);if(v&&!x.h&&!v.dead)Moves.fall(v)}
 b.foes=b.foes.filter(x=>x.h>0)
