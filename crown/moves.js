@@ -28,7 +28,7 @@ function circle(x,z,c,s=1.3,ms=900){const o=sprite({tex:'magic',x,y:z+.03,col:c,
 function gather(x,y,c,n=22,r=1.1){burst(n,()=>{const a=rnd(TAU),d=r*rnd(.6,1.1),t=rnd(.25,.45);return {tex:'streak',col:c,x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,vx:-Math.cos(a)*d/t,vy:-Math.sin(a)*d/t,life:t,t:-rnd(.25),s0:.07,s1:.03,stretch:.55,wy:.35,fi:.3,fo:.8}})}
 function aura(u,c,ms=500){tw(u,{rim:1},ms*.4);u.rimC=c;burst(Math.round(ms/26),i=>({tex:'streak',col:c,x:u.x+rnd(-.5,.5)*u.s,y:u.z+rnd(.1),vx:0,vy:rnd(1.4,3.2),life:rnd(.3,.6),t:-rnd(ms/1000),s0:.12,s1:.05,stretch:.35,wy:.3,fi:.3,a:.8}));ring(u.x,u.z+.02,c,2,ms,.32,'ring','ground')}
 function after(u,c){u.trail=1;u.trailC=c}
-function calmDown(u){u.hot=null;u.mirror=0;u.walk=0;u.trail=0;u.fps=0;u.smear=0;u.fill=null;u.bare=false;u.rim=0;u.front=0;u.lit=false}
+function calmDown(u){u.hot=null;u.mirror=0;u.walk=0;u.run=false;u.trail=0;u.fps=0;u.smear=0;u.fill=null;u.bare=false;u.rim=0;u.front=0;u.lit=false}
 
 /* ---------- body language ---------- */
 async function windup(u,ms=150){return pose(u,{hx:-.06,hy:-.07,sp:-.2,hd:.12,arm:-.35,wp:-.3,cp:.15},ms,E.out)}
@@ -36,7 +36,9 @@ async function dash(u,x,z,ms=170,c){dust(u.x,u.z,5);sfx('whoosh');u.front=1;afte
 function strikePose(u,i){u.img='a'+i;Object.assign(u.pose,S.zero(),{sp:-.14,arm:-.3,wp:-.2,sx:1.12,sy:.92,hx:-.06});pose(u,{sp:.07,arm:.06,wp:.04,sx:1,sy:1,hx:.04},150,E.back)}
 async function leapHome(u,idle,ms=330){await wait(40);u.img=idle;Object.assign(u.pose,S.zero(),{sp:-.16,hy:-.03,cp:-.2});u.trail=0;dust(u.x,u.z,4);tw(u,{h:.3},ms*.45,E.out).then(()=>tw(u,{h:0},ms*.55,E.in));pose(u,{sp:.1},ms*.8);await tw(u,{x:u.hx,z:u.hz},ms,E.io);dust(u.x,u.z,4);pose(u,{hy:-.06,sp:.12},60).then(()=>rest(u,240));calmDown(u)}
 // Swing the separate weapon through an arc. Angles are relative to its resting pose; negative is up and back.
-async function swing(u,a,b,c,ms=110,o={}){u.wt={p:[],life:o.life||.17,col:c,seed:rnd(50)};Object.assign(u.pose,{sw:a,arm:a<b?-.55:.35,sp:a<b?-.22:.2,hx:0});sfx('slash');const w=u.wt;await pose(u,{sw:b,arm:a<b?.4:-.5,sp:a<b?.24:-.16,hx:.05},ms,E.in);wait(200).then(()=>{if(u.wt==w)u.wt=null})}
+// how far back each blade may go before it would cut across its owner's face
+const most={u0:-1.25,a0:-1.75,u7:-1.9,u8:-2.1}
+async function swing(u,a,b,c,ms=110,o={}){const lim=most[u.img]??-9;a=Math.max(a,lim);b=Math.max(b,lim);u.wt={p:[],life:o.life||.17,col:c,seed:rnd(50)};Object.assign(u.pose,{sw:a,arm:a<b?-.55:.35,sp:a<b?-.22:.2,hx:0});sfx('slash');const w=u.wt;await pose(u,{sw:b,arm:a<b?.4:-.5,sp:a<b?.24:-.16,hx:.05},ms,E.in);wait(200).then(()=>{if(u.wt==w)u.wt=null})}
 // The victim's side of a hit. Direction follows the blow, strength follows the damage.
 function flinch(u,pow=1,up=0){if(!u||u.a<.1)return;const d=u.foe?1:-1;u.flash=u.foe?[1,1,1,.3+.38*Math.min(1,pow)]:[1,.42,.34,.25+.25*Math.min(1,pow)];u.fade=8;Object.assign(u.pose,{sp:-.3*pow,hd:-.25*pow,arm:-.25,off:-.2,hx:-.05*pow,sx:.94,sy:1.05});u.x=u.hx+d*.13*pow
 tw(u,{x:u.hx},340,E.back);if(up){tw(u,{h:up},130).then(()=>tw(u,{h:0},210,E.in).then(()=>dust(u.x,u.z,5)))}rest(u,400)}
@@ -65,7 +67,7 @@ const zone=T=>{const x=T.reduce((a,u)=>a+u.x,0)/T.length,z=T.reduce((a,u)=>a+u.z
 /* ---------- heroes ---------- */
 // t is the main target, T every enemy hit, H the damage book. H.hit(part, options) lands that share of the damage.
 const hero=[
-[async(u,t,T,H)=>{const [c,c2]=col[0];look((u.x+t.x)/2,.45,1.2,260);dim(.35);u.lit=t.lit=true;u.fps=15;pose(u,{sw:-2,arm:-.35,hy:-.07,sp:-.2,hx:-.05},170);await wait(170);await dash(u,t.x-.5*t.s-.3,t.z-.02,150,c);u.trail=0
+[async(u,t,T,H)=>{const [c,c2]=col[0];look((u.x+t.x)/2,.45,1.2,260);dim(.35);u.lit=t.lit=true;u.fps=15;pose(u,{sw:-1.3,arm:-.35,hy:-.07,sp:-.2,hx:-.05},170);await wait(170);await dash(u,t.x-.5*t.s-.3,t.z-.02,150,c);u.trail=0
 await swing(u,-2.3,.95,c,105);H.hit(.3,{pow:.75});await wait(90);u.x+=.1;await swing(u,.95,-2.1,c,105);H.hit(.3,{pow:.85});await wait(90);pose(u,{sp:-.25,hx:-.1,sw:-.4},70);await wait(80);u.smear=.35;u.x+=.16;strikePose(u,0);sfx('slash');tw(u,{smear:0},130);part({tex:'streak',x:t.x+.3,y:t.z+.55,col:c2,life:.22,s0:.5,s1:.2,wx:5,wy:.5,layer:'top'});await wait(35);H.hit(.4,{pow:1.25});await wait(270);wide();dim(0,300);u.fps=0;await leapHome(u,'u0')},
 async(u,t,T,H)=>{const [c,c2]=col[0];dim(.55);u.lit=t.lit=true;look(u.x,.5,1.5,240,.85);pose(u,{hy:-.06,sp:-.1,arm:-.6,wp:-.9},200);sfx('guard');await wait(170);const g=S.anchor(u,'hand');part({tex:'star',x:g[0]+.15,y:g[1]+.15,col:white,life:.4,s0:0,s1:1.5,se:'sin',rot:.4,layer:'top'});H.buff();await wait(230)
 look((u.x+t.x)/2+.3,.5,1.2,160);await dash(u,t.x-.5*t.s-.25,t.z,140,c);u.fps=15;u.trail=0;for(const k of [0,1]){await swing(u,k?1:-2.4,k?-2.4:1,k?c2:c,100);slash({x:t.x,y:t.z+.5*t.s,r:1,w:.3,a0:k?-2.6:2.6,sweep:k?3.2:-3.2,tilt:k?.75:-.75,sq:.28,col:k?c2:c,life:.3});H.hit(k?.6:.4,{pow:.7+k*.7});await wait(90)}u.fps=0;await wait(260);wide();dim(0,300);await leapHome(u,'u0')},

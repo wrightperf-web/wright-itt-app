@@ -10,7 +10,7 @@ coin:'M22 12a10 10 0 11-20 0 10 10 0 0120 0 M12 6l4 6-4 6-4-6z',
 gem:'M2 9l5-6h10l5 6-10 12z M2 9h20M12 3l-5 6 5 12 5-12z',
 gear:'M9 4l1-2h4l1 2 3 2 3 .5 1 4-2 2 1 4-3 3-3-.5-1 3h-4l-1-3-4 .5-2-3 1-4-2-2 1-4L6 6z M16 12a4 4 0 11-8 0 4 4 0 018 0',
 sword:'M3 21l6-6 M5 11l8 8 M8 14L17 3l5-1-1 5-11 9 M4 18l2 2'}
-const icon=k=>'<svg viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>',pic=i=>'<span class="portrait" style="--x:'+i%5*25+'%;--y:'+Math.floor(i/5)*100+'%"></span>',model=i=>'<span class="model"><img alt="" src="u'+i+'.webp">'+([0,7,8].includes(i)?'<img alt="" src="u'+i+'w.webp">':'')+'</span>',btn=(t,f,c='ghost',d=false)=>'<button class="'+c+'" onclick="'+f+'" '+(d?'disabled':'')+'>'+t+'</button>',meter=(v,m)=>'<div class="meter"><i style="width:'+100*v/m+'%"></i></div>'
+const icon=k=>'<svg viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>',pic=i=>'<span class="portrait" style="--x:'+i%5*25+'%;--y:'+Math.floor(i/5)*100+'%"></span>',model=i=>'<span class="model"><img alt="" src="u'+i+'.webp">'+([0,1,3,7,8].includes(i)?'<img alt="" src="u'+i+'w.webp">':'')+'</span>',btn=(t,f,c='ghost',d=false)=>'<button class="'+c+'" onclick="'+f+'" '+(d?'disabled':'')+'>'+t+'</button>',meter=(v,m)=>'<div class="meter"><i style="width:'+100*v/m+'%"></i></div>'
 const story=[
 ['The Wolf Road',5,82,16,'Your first guild job pays twelve gold. Escort a healer through the pass. Halfway up, the horses bolt. Eira draws a blade from her medicine bag. “They forgot to mention the wolves.”'],
 ['The Sunken Toll',6,185,30,'A dead soldier demands a coin stamped with a crown that vanished a century ago. Behind him, a ranger hangs in a rusted cage.'],

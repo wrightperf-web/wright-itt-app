@@ -24,8 +24,26 @@ u6:{hip:[.68,.45],neck:[.3,.38],top:[.03,.5],arm:[[.42,.5],[.38,.8],[.35,.95]],j
 u7:{w:1,hip:[.56,.5],neck:[.44,.25],top:[.34,.06],arm:[[.47,.33],[.4,.55],[.02,.72]],cape:[[.64,.25],[.8,.42],[.95,.68]],feet:[[.33,.96],[.84,.97]]},
 u8:{w:1,hip:[.6,.48],neck:[.53,.25],top:[.5,.06],arm:[[.58,.3],[.5,.56],[.02,.88]],cape:[[.76,.32],[.88,.55],[.94,.85]],feet:[[.38,.96],[.88,.97]]},
 u9:{hip:[.55,.68],neck:[.3,.38],top:[.08,.22],arm:[[.3,.6],[.27,.8],[.25,.95]],cape:[[.42,.48],[.6,.15],[.95,.5]],hair:[[.75,.76],[.85,.86],[.92,.93]],feet:[[.08,.96],[.4,.96],[.57,.97]]}}
+// Run bodies: the idle drawing without its legs. The legs are separate jointed pieces, see drawLegs.
+for(let i=0;i<6;i++)rigs['r'+i]={...rigs['u'+i],feet:[]}
+const legs={0:{size:[226,137],hip:[-0.0464,0.4714],thigh:[126,137,31,31,0],shin:[96,122,29,1,130],tl:98.5951,ta:0.7064,sl:119},2:{size:[245,150],hip:[-0.0286,0.481],thigh:[139,150,31,31,0],shin:[102,109,34,-4,143],tl:116.9316,ta:0.7188,sl:106},4:{size:[244,141],hip:[0.1048,0.4714],thigh:[129,141,33,33,0],shin:[111,121,42,7,133],tl:97.2008,ta:0.6394,sl:110},5:{size:[238,157],hip:[0.0321,0.4905],thigh:[139,157,34,34,0],shin:[95,114,29,-2,143],tl:115.2562,ta:0.6747,sl:111},1:{size:[172,127],hip:[0.006,0.4381],thigh:[101,127,21,21,0],shin:[67,118,20,20,105],tl:104.8618,ta:0.6092,sl:92},3:{size:[138,120],hip:[0.0095,0.4381],thigh:[71,119,19,19,0],shin:[63,120,18,18,75],tl:88.7694,ta:0.3931,sl:96}}
+// Weapons are stiff. w:1 = own layer in front of the body (drawn with its hand), w:2 = own layer behind the fist.
+// zone = parts painted into the body that must move as one piece: [bone, ax, ay, bx, by, radius]
+for(const n of ['u0','r0','a0','u7'])rigs[n].w=2
+// where the blade starts in the drawing: grip goes behind the fist, blade in front of the body
+const cut={u0:[.632,1],r0:[.632,1],a0:[.72,1],u7:[0,.552]}
+for(const n of ['u1','r1','a1','u3','r3','a3'])rigs[n].w=1
+for(const n of ['u4','r4'])rigs[n].zone=[['wp',.25,.46,.47,.61,.14]]
+rigs.a4.zone=[['wp',.33,.37,.25,.58,.13]]
+for(const n of ['u2','r2'])rigs[n].zone=[['wp',.73,.03,.87,.15,.06],['wp',.87,.15,.91,.3,.07],['wp',.91,.3,.73,.57,.06]]
+rigs.a2.zone=[['wp',.72,.02,.86,.2,.06],['wp',.86,.2,.87,.5,.07],['wp',.87,.5,.75,.77,.06]]
+for(const n of ['u5','r5'])rigs[n].zone=[['arm',.84,.27,.95,.14,.07]]
+rigs.a5.zone=[['off',.24,.48,.24,.28,.06]];rigs.u8.zone=[['wp',.47,.55,.56,.5,.05]]
+// Bags, scabbard and tabard hang off the belt instead of blowing about with the cape.
+for(const k of ['u','r'])for(const [i,...z] of [[0,['hip',.24,.47,.34,.47,.07],['hip',.14,.62,.26,.53,.05],['hip',.25,.58,.4,.6,.05]],[2,['hip',.27,.46,.36,.56,.07]],[4,['hip',.61,.46,.62,.66,.065]],[5,['hip',.33,.45,.38,.62,.1]]])rigs[k+i].zone=[...(rigs[k+i].zone||[]),...z]
 // The attack drawings are not all at the same scale as the idle ones. These factors keep each face the same size.
 const artScale={a0:.87,a1:1.42,a2:1,a3:1,a4:.98,a5:.83}
+const art=u=>u.run&&tex['r'+u.kind]&&tex['g'+u.kind]&&u.img=='u'+u.kind?'r'+u.kind:u.img
 const size=u=>u.s*(artScale[u.img]||1)*(u.foe?1:depth(u.z))
 const zero=()=>({sw:0,hx:0,hy:0,sp:0,hd:0,arm:0,wp:0,off:0,cp:0,jaw:0,rot:0,sx:1,sy:1,lean:0})
 
@@ -45,7 +63,8 @@ const r=rigs[name],ar=w/h,bs=bones(r),names=[...new Set(bs.map(b=>b[0]))],uv=new
 for(let j=0;j<=GY;j++)for(let i=0;i<=GX;i++){
 const u=i/GX,v=j/GY,k=j*(GX+1)+i;uv[k*2]=u;uv[k*2+1]=v;const acc={};let sum=0
 for(const [n,ax,ay,bx,by,rr] of bs){const px=(u-ax)*ar,py=v-ay,dx=(bx-ax)*ar,dy=by-ay,t=clamp((px*dx+py*dy)/(dx*dx+dy*dy+1e-6)),d=Math.hypot(px-dx*t,py-dy*t)/rr;const q=1/((d+.025)**3.6);if(!(acc[n]>q)){sum+=q-(acc[n]||0);acc[n]=q}}
-wt.push(names.map(n=>(acc[n]||0)/sum))
+let solo='';for(const [n,ax,ay,bx,by,rr] of r.zone||[]){const px=(u-ax)*ar,py=v-ay,dx=(bx-ax)*ar,dy=by-ay,t=clamp((px*dx+py*dy)/(dx*dx+dy*dy+1e-6));if(names.includes(n)&&Math.hypot(px-dx*t,py-dy*t)<rr)solo=n}
+wt.push(names.map(n=>solo?+(n==solo):(acc[n]||0)/sum))
 if(i<GX&&j<GY)idx.push(k,k+1,k+GX+1,k+1,k+GX+2,k+GX+1)}
 return meshes[name]={name,r,ar,names,uv,wt,idx:new Uint16Array(idx),n:wt.length}}
 // Writes posed local positions, in units, feet at y=0. Facing right; callers mirror.
@@ -63,7 +82,9 @@ if(r.jaw)B.jaw=about(B.head,...P(r.jaw[0]),d*p.jaw)
 if(r.cape){B.c1=about(B.spine,...P(r.cape[0]),d*p.cp+wave[0]);B.c2=about(B.c1,...P(r.cape[1]),d*p.cp*.6+wave[1])}
 if(r.hair){const root=r===rigs.u9?B.hip:B.head;B.h1=about(root,...P(r.hair[0]),wave[0]*.9);B.h2=about(B.h1,...P(r.hair[1]),wave[1]*1.1)}
 const L=m.names.map(n=>B[n]),c=Math.cos(d*p.rot),s=Math.sin(d*p.rot),fin=(X,Y)=>{X=X*p.sx-d*p.lean*Y;Y*=p.sy;const cy=Y-.45;return [X*c-cy*s,X*s+cy*c+.45]}
-if(r.arm){const wm=about(B.wp,...P(r.arm[1]),d*p.sw),at=q=>{const [x,y]=P(q);return fin(wm[0]*x+wm[2]*y+wm[4],wm[1]*x+wm[3]*y+wm[5])};m.tip=at(r.arm[2]);m.grip=at(r.arm[1]);if(r.w)m.quad=[[0,0],[1,0],[1,1],[0,1]].map(at)}
+if(r.arm){const wm=about(B.wp,...P(r.arm[1]),d*p.sw),at=q=>{const [x,y]=P(q);return fin(wm[0]*x+wm[2]*y+wm[4],wm[1]*x+wm[3]*y+wm[5])};
+const g0=P(r.arm[1]),G=at(r.arm[1]),an=Math.atan2(wm[1],wm[0])+d*p.rot,z=Math.sqrt(Math.abs(p.sx*p.sy)),ca=Math.cos(an)*z,sa=Math.sin(an)*z,stiff=q=>{const [x,y]=P(q),X=x-g0[0],Y=y-g0[1];return [G[0]+X*ca-Y*sa,G[1]+X*sa+Y*ca]}
+m.grip=G;m.tip=stiff(r.arm[2]);if(r.w)m.quad=[[0,0],[1,0],[1,1],[0,1]].map(stiff)}
 if(!out)return
 for(let k=0;k<m.n;k++){const x=(m.uv[k*2]-.5)*ar,y=1-m.uv[k*2+1],w=m.wt[k];let X=0,Y=0
 for(let b=0;b<L.length;b++){const q=w[b];if(q<.004)continue;const t=L[b];X+=q*(t[0]*x+t[2]*y+t[4]);Y+=q*(t[1]*x+t[3]*y+t[5])}
@@ -126,7 +147,7 @@ gl.bindAttribLocation(p,0,'p');gl.bindAttribLocation(p,1,'t');gl.bindAttribLocat
 function target(w,h){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return {t,f,w,h}}
 const images={}
 function loadImage(n){return images[n]??=new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>{delete images[n];ok(null)};i.src=n+'.webp'})}
-async function texture(n,wrap){if(tex[n])return tex[n];const i=await loadImage(n);if(!i||!gl||tex[n])return tex[n];tex[n]=upload(i,wrap);tex[n].w=i.width;tex[n].h=i.height;if(rigs[n]&&!meshes[n])buildMesh(n,i.width,i.height);if(rigs[n]?.w)await texture(n+'w');return tex[n]}
+async function texture(n,wrap){if(tex[n])return tex[n];const i=await loadImage(n);if(!i||!gl||tex[n])return tex[n];tex[n]=upload(i,wrap);tex[n].w=i.width;tex[n].h=i.height;if(rigs[n]&&!meshes[n])buildMesh(n,i.width,i.height);if(rigs[n]?.w&&n[0]!='r')await texture(n+'w');return tex[n]}
 function upload(i,wrap){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,i);gl.generateMipmap(gl.TEXTURE_2D);const w=wrap?gl.MIRRORED_REPEAT:gl.CLAMP_TO_EDGE;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,w);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,w);return {t}}
 
 /* ---------- effect atlas, drawn once ---------- */
@@ -192,7 +213,7 @@ for(const p of parts){p.t+=dt;p.vx+=p.ax*dt;p.vy+=p.ay*dt;if(p.drag){const d=Mat
 parts=parts.filter(p=>p.t<p.life);for(const s of slashes)s.t+=dt;slashes=slashes.filter(s=>s.t<s.life);for(const g of ghosts)g.t+=dt;ghosts=ghosts.filter(g=>g.t<g.life)
 for(const u of units.values()){ // idle breathing, cloth follow-through from real movement
 const a=clamp((u.x-u.px)/dt*.11*(u.face),-1.1,1.1)||0;u.px=u.x;const vy=clamp((u.h-u.ph)/dt*.1,-.8,.8)||0;u.ph=u.h
-u.vel=lerp(u.vel,a,1-Math.exp(-dt*16));u.gait+=dt*u.gaitRate*(u.walk>.01?1:0);u.c1v+=((-u.vel*.7-vy*.5-u.walk*(u.kind==1||u.kind==3?.16:.5))-u.c1)*130*dt-u.c1v*9*dt;u.c1+=u.c1v*dt;u.c2v+=(u.c1*1.5-u.c2)*95*dt-u.c2v*7*dt;u.c2+=u.c2v*dt;u.c1=clamp(u.c1,-1.2,1.2);u.c2=clamp(u.c2,-1.5,1.5)
+u.vel=lerp(u.vel,a,1-Math.exp(-dt*16));u.gait+=dt*u.gaitRate*(u.walk>.01?1:0);u.c1v+=((-u.vel*.7-vy*.5-u.walk*(u.kind==1||u.kind==3?.14:u.kind==4?.22:.34))-u.c1)*130*dt-u.c1v*9*dt;u.c1+=u.c1v*dt;u.c2v+=(u.c1*1.5-u.c2)*95*dt-u.c2v*7*dt;u.c2+=u.c2v*dt;u.c1=clamp(u.c1,-1.2,1.2);u.c2=clamp(u.c2,-1.5,1.5)
 u.flash[3]=Math.max(0,u.flash[3]-dt*u.fade)}}
 function decay(dt){shake.a*=Math.exp(-dt*9);if(shake.a<.0008)shake.a=0;post.flash[3]=Math.max(0,post.flash[3]-dt*4.6)}
 
@@ -228,29 +249,43 @@ const sn=Math.sin,idles=[
 (t,p)=>{const b=sn(t*2.3);p.hy+=-.015+.016*b;p.sp+=.04*b+.01*sn(t*19);p.hd+=.09*sn(t*1.2)+.018*sn(t*23);p.arm+=.07*sn(t*2.3-.6);p.sw+=.13*sn(t*2.3-1.2);p.cp+=.1*sn(t*1.7)},
 (t,p)=>{const b=sn(t*1.4);p.hy+=-.012+.016*b;p.sp+=.03*b;p.hd+=.05*sn(t*.7);p.arm+=.045*sn(t*1.4-.7);p.sw+=.06*sn(t*1.4-1.2);p.cp+=.14*sn(t*1.5)},
 (t,p)=>{const b=sn(t*1.5);p.hy+=.012*b;p.sp+=.05*b;p.hd+=.1*sn(t*.8);p.cp+=.26*sn(t*1.9);p.arm+=.03*b}]
-function posed(u,out=tmp){const m=meshes[u.img],t=time*u.rate+u.seed,p={...u.pose};if(!m)return null
+// One run cycle: [time, hip angle, knee bend]. Contact, weight, push off, tuck, knee drive, reach.
+const beat=[[0,34,14],[.1,24,36],[.24,2,28],[.4,-27,14],[.5,-30,46],[.62,-10,100],[.76,24,104],[.88,44,62],[1,34,14]]
+function limb(k,t){t=((t%1)+1)%1;let i=0;while(beat[i+1][0]<t)i++;const n=beat.length-1,A=beat[(i+n-1)%n],B=beat[i],C=beat[i+1],D=beat[i+2]||beat[1],q=(t-B[0])/(C[0]-B[0]),cr=j=>{const m0=(C[j]-A[j])/2,m1=(D[j]-B[j])/2,q2=q*q,q3=q2*q;return (2*q3-3*q2+1)*B[j]+(q3-2*q2+q)*m0+(-2*q3+3*q2)*C[j]+(q3-q2)*m1},robe=k==1||k==3,big=k==4?.85:1;return [cr(1)*Math.PI/180*(robe?.62:big),cr(2)*Math.PI/180*(robe?.75:big)]}
+function stride(k,g){const L=legs[k],t=g/TAU,tl=L.tl/420,sl=L.sl/420,R=[limb(k,t),limb(k,t+.5)].map(([h,n])=>{const s=h-n,kx=Math.sin(h)*tl,ky=-Math.cos(h)*tl,sx=Math.sin(s),sy=-Math.cos(s);return {h,s,kx,ky,low:Math.min(...[-.03,.1].map(f=>ky+sy*sl+f*sx))}})
+return {R,y:-Math.min(R[0].low,R[1].low)+.028*Math.max(0,Math.cos(g*2+.9))}}
+// Thigh and shin are stiff pieces turning at the hip and knee. far = the leg on the other side of the body.
+function drawLegs(u,F,far,col,set,my=1){const c=F.leg,L=legs[u.kind],t=tex['g'+u.kind];if(!c||!L||!t)return;const s=size(u),f=u.flip?-1:1,q=c.R[far?1:0],hx=F.hip[0]+(far?.022:-.008),hy=F.hip[1]+(far?.008:0),dk=far?.72:1,C=[col[0]*dk,col[1]*dk,col[2]*(far?.8:1),col[3]]
+const put=([w,h,px,py,ox],x,y,a)=>{const ca=Math.cos(a),sa=Math.sin(a),P=[[0,0],[w,0],[w,h],[0,h]].map(([i,j])=>{const X=(i-px)/420,Y=(py-j)/420;return toClip(u.x+(x+X*ca-Y*sa)*s*f,u.z+u.h+(y+X*sa+Y*ca)*s*my)}),[tw0,th0]=L.size,U=[[ox,0],[ox+w,0],[ox+w,h],[ox,h]].map(([i,j])=>[i/tw0,j/th0]);for(const i of [0,1,2,0,2,3])push(P[i][0],P[i][1],U[i][0],U[i][1],C)}
+if(u.kind==1||u.kind==3){put(L.thigh,hx,hy,q.h-L.ta);put(L.shin,hx+q.kx,hy+q.ky,q.s)}else{put(L.shin,hx+q.kx,hy+q.ky,q.s);put(L.thigh,hx,hy,q.h-L.ta)}
+flush(prog.unit,t.t,r=>{set(r);gl.uniform2f(r.px,2/t.w,2/t.h)})}
+function posed(u,out=tmp){const m=meshes[art(u)],t=time*u.rate+u.seed,p={...u.pose};if(!m)return null
 const q=S0();idles[u.kind]?.(t,q);const k=u.fps?.18:u.calm*(1-.6*u.walk);for(const n in q)p[n]+=(q[n]-(n=='sx'||n=='sy'?1:0))*k
-if(u.walk>.01){ // run cycle: each foot trades places with the other, lifting on the way forward
-const W=u.walk,g=u.gait,F=m.r.feet,dir=u.foe?-1:1,X=F.map(f=>(f[0]-.5)*m.ar),robe=u.kind==1||u.kind==3,A=robe?.5:.92,lift=robe?.07:.15;if(F.length==2){const cx=(X[0]+X[1])/2,H=(X[1]-X[0])/2;p.ft=X.map((x,i)=>{const s=i?1:-1,tx=cx+s*H*(A*Math.cos(g)+1-A),v=-s*Math.sin(g)*dir;return [(tx-x)*W,lift*Math.max(0,v)*W,-dir*.55*Math.max(0,v)*W]})}
-else p.ft=X.map((x,i)=>{const a=g+i*2.2;return [.12*Math.sin(a)*W,.1*Math.max(0,Math.cos(a)*dir)*W,0]})
-p.hy+=W*(-.045+.07*Math.abs(Math.sin(g)));p.sp+=W*(robe?.09:.17);p.hd-=W*.1;p.arm+=W*.2*Math.sin(g);p.off-=W*.22*Math.sin(g);p.sw+=W*(.25+.12*Math.sin(g*2))}
+const run=art(u)[0]=='r'&&legs[u.kind]
+if(run){const W=u.walk,g=u.gait,c=stride(u.kind,g),robe=u.kind==1||u.kind==3,K=u.kind;p.leg=c
+p.hy+=c.y-run.hip[1];p.hx+=.02;p.sp+=[.2,.13,.17,.14,.15,.22][K]+.03*sn(g*2+.6);p.hd-=.1+.03*sn(g*2);p.cp+=.12+.06*sn(g*2)
+p.arm+=[.3,.05,.06,.1,.1,.07][K]*sn(g);p.off-=(robe?.3:.1)*sn(g);p.wp+=[.1,0,0,.1,.04,0][K]*sn(g-.7);p.sw+=[-.55,-.12,0,0,0,0][K]+(K?0:.08*sn(g-.5));p.sx*=1-.012*sn(g*2+1.2);p.sy*=1+.012*sn(g*2+1.2)}
 const big=u.kind==9?1.8:1,sway=sn(t*1.9)*.09*big+sn(t*3.7+1)*.035
-poseMesh(m,p,[(sway+u.c1)*(u.foe?-1:1),(sn(t*1.9-1)*.17*big+sn(t*4.4)*.05+u.c2)*(u.foe?-1:1)],out);return m}
+poseMesh(m,p,[(sway+u.c1)*(u.foe?-1:1),(sn(t*1.9-1)*.17*big+sn(t*4.4)*.05+u.c2)*(u.foe?-1:1)],out);m.leg=p.leg;if(run)m.hipAt=[run.hip[0]+p.hx,run.hip[1]+p.hy];return m}
 const S0=zero
 // Attack drawings hold for a beat, like frames animated on twos. Movement and camera stay smooth.
-function frameOf(u){const m=meshes[u.img];if(!m)return null;if(!u.fps){posed(u);return {m,local:tmp,quad:m.quad,tip:m.tip,grip:m.grip}}
+function frameOf(u){const m=meshes[art(u)];if(!m)return null;if(!u.fps||u.wt||m.name[0]=='r'){posed(u);return {m,local:tmp,quad:m.quad,tip:m.tip,grip:m.grip,leg:m.leg,hip:m.hipAt}}
 const k=u.img+Math.floor(time*u.fps);if(u.hold?.k!=k||!u.hold){posed(u);u.hold={k,m,local:Float32Array.from(tmp),quad:m.quad,tip:m.tip,grip:m.grip}}return u.hold}
-function weaponTrail(u){const w=u.wt;if(!w)return;const m=meshes[u.img];if(!m)return;if(!stop){posed(u,null);const s=size(u),f=u.flip?-1:1,q=v=>[u.x+v[0]*s*f,u.z+u.h+v[1]*s];w.p.push({a:q([lerp(m.grip[0],m.tip[0],.3),lerp(m.grip[1],m.tip[1],.3)]),b:q([lerp(m.grip[0],m.tip[0],1.04),lerp(m.grip[1],m.tip[1],1.04)]),t:time,i:u.img})}
-w.p=w.p.filter(e=>time-e.t<w.life);const P=w.p,n=P.length;if(n<3)return;const C=[...w.col,1];for(let i=0;i<n-1;i++){if(P[i].i!=P[i+1].i)continue;const u0=1-(time-P[i].t)/w.life,u1=1-(time-P[i+1].t)/w.life,a=toClip(...P[i].a),b=toClip(...P[i].b),c=toClip(...P[i+1].a),d=toClip(...P[i+1].b);for(const [p,x,y] of [[a,u0,0],[b,u0,1],[c,u1,0],[b,u0,1],[d,u1,1],[c,u1,0]])push(p[0],p[1],x*.96,y,C)}
+function weaponTrail(u){const w=u.wt;if(!w)return;const m=meshes[art(u)];if(!m)return;if(!stop){posed(u,null);const s=size(u),f=u.flip?-1:1,q=v=>[u.x+v[0]*s*f,u.z+u.h+v[1]*s];const a=q(m.grip),b=q(m.tip);w.p.push({g:a,an:Math.atan2(b[1]-a[1],b[0]-a[0]),L:Math.hypot(b[0]-a[0],b[1]-a[1]),t:time,i:u.img})}
+w.p=w.p.filter(e=>time-e.t<w.life);if(w.p.length<2)return;const P=[];for(let i=0;i<w.p.length;i++){const A=w.p[i],B=w.p[i+1];const at=(g,an,L,t)=>P.push({a:[g[0]+Math.cos(an)*L*.42,g[1]+Math.sin(an)*L*.42],b:[g[0]+Math.cos(an)*L*1.04,g[1]+Math.sin(an)*L*1.04],t,i:A.i});if(!B||B.i!=A.i){at(A.g,A.an,A.L,A.t);continue}
+// fill in between two frames along the arc the blade really travelled
+let da=B.an-A.an;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;const k=Math.max(1,Math.ceil(Math.abs(da)/.1));for(let j=0;j<k;j++){const q=j/k;at([lerp(A.g[0],B.g[0],q),lerp(A.g[1],B.g[1],q)],A.an+da*q,lerp(A.L,B.L,q),lerp(A.t,B.t,q))}}
+const n=P.length;if(n<3)return;for(let i=0;i<n;i++){const e=P[i],k=1-Math.pow(i/(n-1),.8);e.a=[lerp(e.a[0],e.b[0],k),lerp(e.a[1],e.b[1],k)]} // crescent: thin tail, full at the blade
+const C=[...w.col,1];for(let i=0;i<n-1;i++){if(P[i].i!=P[i+1].i)continue;const u0=1-(time-P[i].t)/w.life,u1=1-(time-P[i+1].t)/w.life,a=toClip(...P[i].a),b=toClip(...P[i].b),c=toClip(...P[i+1].a),d=toClip(...P[i+1].b);for(const [p,x,y] of [[a,u0,0],[b,u0,1],[c,u1,0],[b,u0,1],[d,u1,1],[c,u1,0]])push(p[0],p[1],x*.96,y,C)}
 flush(prog.slash,atlas.t,q=>{gl.uniform1f(q.seed,w.seed);gl.uniform1f(q.T,Math.floor(time*14))})}
 function unitQuads(u,m,local,off,col,my=1){const s=size(u),f=u.flip?-1:1,x=u.x+off[0],y=u.z+u.h+off[1],g=m.idx,cl=[]
 const sm=u.smear||0;for(let k=0;k<m.n;k++){let dx=0;if(sm){const back=f*local[k*2]/m.ar+.5,j=Math.floor(k/(GX+1));dx=-sm*Math.max(0,sm*f>0?1-back:back)*(.35+.9*Math.abs(Math.sin(j*12.9898)*43758.5%1))}cl.push(toClip(x+local[k*2]*s*f+dx,y+local[k*2+1]*s*my))}
 for(let i=0;i<g.length;i++){const k=g[i];push(cl[k][0],cl[k][1],m.uv[k*2],m.uv[k*2+1],col)}}
-function drawWeapon(u,F,col,set,my=1){const t=tex[u.img+'w'];if(!rigs[u.img].w||u.bare||!t||!F.quad)return;const s=size(u),f=u.flip?-1:1,c=F.quad.map(q=>toClip(u.x+q[0]*s*f,u.z+u.h+q[1]*s*my)),U=[[0,0],[1,0],[1,1],[0,1]];for(const i of [0,1,2,0,2,3])push(c[i][0],c[i][1],U[i][0],U[i][1],col);flush(prog.unit,t.t,q=>{set(q);gl.uniform2f(q.px,2/t.w,2/t.h)})}
-function drawUnit(u){if(u.a<=.003||!tex[u.img])return;const F=frameOf(u);if(!F)return;const m=F.m;const d=world.dim*(u.lit?0:.72)*(1),T=u.tint,c=world.dimC
+function drawWeapon(u,F,col,set,my=1,ra=[0,1]){const t=tex[u.img+'w'];if(!rigs[u.img].w||u.bare||!t||!F.quad)return;const s=size(u),f=u.flip?-1:1,Q=F.quad,mix=(a,b,k)=>[lerp(a[0],b[0],k),lerp(a[1],b[1],k)],[x0,x1]=ra,c=[mix(Q[0],Q[1],x0),mix(Q[0],Q[1],x1),mix(Q[3],Q[2],x1),mix(Q[3],Q[2],x0)].map(q=>toClip(u.x+q[0]*s*f,u.z+u.h+q[1]*s*my)),U=[[x0,0],[x1,0],[x1,1],[x0,1]];for(const i of [0,1,2,0,2,3])push(c[i][0],c[i][1],U[i][0],U[i][1],col);flush(prog.unit,t.t,q=>{set(q);gl.uniform2f(q.px,2/t.w,2/t.h)})}
+function drawUnit(u){if(u.a<=.003||!tex[art(u)])return;const F=frameOf(u);if(!F)return;const m=F.m;const d=world.dim*(u.lit?0:.72)*(1),T=u.tint,c=world.dimC
 if(u.trail>0&&!stop){u.tt=(u.tt||0)+1;if(u.tt%2==0)ghosts.push({u:{...u},m,local:Float32Array.from(F.local),t:0,life:.24,x:u.x})}
-const col=[lerp(T[0],c[0],d),lerp(T[1],c[1],d),lerp(T[2],c[2],d),u.a],t=tex[u.img],set=q=>{if(world.sil)gl.uniform4f(q.flash,...world.sil[1],1);else gl.uniform4fv(q.flash,u.fill||u.flash);gl.uniform4f(q.rim,...u.rimC,world.sil?0:u.rim);gl.uniform2f(q.px,2/t.w,2/t.h);gl.uniform1f(q.burn,u.burn);gl.uniform3fv(q.burnC,u.burnC)};if(u.mirror){const rc=[col[0]*.55,col[1]*.55,col[2]*.6,u.a*u.mirror];unitQuads(u,m,F.local,[0,0],rc,-.8);flush(prog.unit,t.t,q=>{set(q);gl.uniform4f(q.rim,0,0,0,0)});drawWeapon(u,F,rc,set,-.8)}weaponTrail(u);unitQuads(u,m,F.local,[0,0],col);flush(prog.unit,t.t,set);drawWeapon(u,F,col,q=>{set(q);if(u.hot&&!world.sil)gl.uniform4fv(q.flash,u.hot)})}
-function drawGhosts(){for(const g of ghosts){const a=(1-g.t/g.life)*.5*g.u.a;unitQuads(g.u,g.m,g.local,[0,0],[1,1,1,a]);flush(prog.unit,tex[g.u.img].t,q=>{gl.uniform4f(q.flash,...g.u.trailC,.8);gl.uniform4f(q.rim,0,0,0,0);gl.uniform1f(q.burn,0)})}}
+const col=[lerp(T[0],c[0],d),lerp(T[1],c[1],d),lerp(T[2],c[2],d),u.a],t=tex[art(u)],set=q=>{if(world.sil)gl.uniform4f(q.flash,...world.sil[1],1);else gl.uniform4fv(q.flash,u.fill||u.flash);gl.uniform4f(q.rim,...u.rimC,world.sil?0:u.rim);gl.uniform2f(q.px,2/t.w,2/t.h);gl.uniform1f(q.burn,u.burn);gl.uniform3fv(q.burnC,u.burnC)},body=(c,s1,s2,my)=>{const back=m.r.w==2,K=cut[m.name];drawLegs(u,F,true,c,s1,my);if(back)drawWeapon(u,F,c,s2,my,K[0]>0?[0,K[0]]:[K[1],1]);drawLegs(u,F,false,c,s1,my);unitQuads(u,m,F.local,[0,0],c,my);flush(prog.unit,t.t,s1);drawWeapon(u,F,c,s2,my,back?K:undefined)};if(u.mirror){const rc=[col[0]*.55,col[1]*.55,col[2]*.6,u.a*u.mirror];const s2=q=>{set(q);gl.uniform4f(q.rim,0,0,0,0)};body(rc,s2,s2,-.8)}weaponTrail(u);body(col,set,q=>{set(q);if(u.hot&&!world.sil)gl.uniform4fv(q.flash,u.hot)})}
+function drawGhosts(){for(const g of ghosts){const a=(1-g.t/g.life)*.5*g.u.a;unitQuads(g.u,g.m,g.local,[0,0],[1,1,1,a]);flush(prog.unit,tex[g.m.name].t,q=>{gl.uniform4f(q.flash,...g.u.trailC,.8);gl.uniform4f(q.rim,0,0,0,0);gl.uniform1f(q.burn,0)})}}
 function drawSlash(s){const k=clamp(s.t/s.life),hd=ease.out(clamp(k/.42)),tl=ease.in(clamp((k-.25)/.75))*.96,N=26,al=1-ease.in(clamp((k-.45)/.55)),c=Math.cos(s.tilt),n=Math.sin(s.tilt),P=[]
 for(let i=0;i<=N;i++){const q=lerp(tl,hd,i/N),a=s.a0+s.sweep*q,taper=Math.sin(clamp(i/N)*Math.PI*.5)*(1-(i/N)**9),wd=s.w*taper,R=s.r
 for(const [rr,v] of [[R-wd,0],[R+wd*.16,1]]){const ex=Math.cos(a)*rr,ey=Math.sin(a)*rr*s.sq;P.push([...toClip(s.x+ex*c-ey*n,s.y+ex*n+ey*c),i/N,v])}}
@@ -281,7 +316,7 @@ if(!gl||lost||!W)return;V=[];draws=0
 gl.bindFramebuffer(gl.FRAMEBUFFER,fbo[0].f);gl.viewport(0,0,W,H);gl.disable(gl.BLEND);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
 const sil=world.sil;if(sil){fsq([...sil[0],1]);flush(prog.quad,white1.t)}else{background();scene(world.scene);drawParts('back')}
 const list=[...units.values()].sort((a,b)=>(b.z-(b.front||0)*9)-(a.z-(a.front||0)*9))
-for(const u of list)if(u.a>.01&&u.shadow){const k=u.a*u.shadow*(1-u.burn),hi=clamp(u.h*.5,0,.75),z=size(u),m=meshes[u.img];quad('soft',u.x,u.z+.035*u.s,u.sw*u.s*1.12*(1-hi*.5),.25*u.s,0,[.01,0,.04],.6*k*(1-hi*.5),false);if(m&&u.h<.12)for(const f of m.r.feet)quad('soft',u.x+(f[0]-.5)*m.ar*z*(u.flip?-1:1),u.z+(1-f[1])*z*.6,.34*u.s,.085*u.s,0,[0,0,.02],.75*k*(1-.7*u.walk),false)}
+for(const u of list)if(u.a>.01&&u.shadow){const k=u.a*u.shadow*(1-u.burn),hi=clamp(u.h*.5,0,.75),z=size(u),m=meshes[art(u)];quad('soft',u.x,u.z+.035*u.s,u.sw*u.s*1.12*(1-hi*.5),.25*u.s,0,[.01,0,.04],.6*k*(1-hi*.5),false);if(m&&u.h<.12)for(const f of m.r.feet)quad('soft',u.x+(f[0]-.5)*m.ar*z*(u.flip?-1:1),u.z+(1-f[1])*z*.6,.34*u.s,.085*u.s,0,[0,0,.02],.75*k*(1-.7*u.walk),false)}
 flush(prog.quad,atlas.t);drawParts('ground');if(world.live){const A=world.art?.box,L=world.live;if(A){L.box=[A[0],A[1],A[2]*L.w,A[3]];drawLive(L)}}drawGhosts();for(const u of list)drawUnit(u)
 drawParts('world');for(const s of slashes)drawSlash(s);drawParts('top');drawParts('screen')
 // bloom and grade
@@ -307,7 +342,7 @@ if(gap<250){slowN=Math.max(0,slowN+(gap>24?1:-.5));if(slowN>45&&quality>.5){qual
 if(skipping){for(let i=0;i<240&&skipping;i++){stop=0;step(.05);for(let k=0;k<6;k++)await null}}
 else step(dt*speed)
 if(t-drawn>=(cap?1000/cap-3:0)&&layout()){drawn=t;render();onFrame?.()}requestAnimationFrame(frame)}
-function unit(id,o){const u={id,x:0,z:0,h:0,s:1,a:1,face:1,flip:false,foe:false,img:'u0',pose:zero(),tint:[1,1,1],flash:[1,1,1,0],fade:7,rim:0,rimC:[1,1,1],burn:0,burnC:[1,.5,.2],lit:false,shadow:1,sw:.95,calm:1,rate:1,seed:rnd(9),fps:0,smear:0,walk:0,gait:0,gaitRate:15,mirror:0,hot:null,fill:null,bare:false,wt:null,trail:0,trailC:[1,1,1],front:0,px:0,ph:0,vel:0,c1:0,c2:0,c1v:0,c2v:0,...o};u.px=u.x;units.set(id,u);return u}
+function unit(id,o){const u={id,x:0,z:0,h:0,s:1,a:1,face:1,flip:false,foe:false,img:'u0',pose:zero(),tint:[1,1,1],flash:[1,1,1,0],fade:7,rim:0,rimC:[1,1,1],burn:0,burnC:[1,.5,.2],lit:false,shadow:1,sw:.95,calm:1,rate:1,seed:rnd(9),fps:0,smear:0,walk:0,run:false,gait:0,gaitRate:0,mirror:0,hot:null,fill:null,bare:false,wt:null,trail:0,trailC:[1,1,1],front:0,px:0,ph:0,vel:0,c1:0,c2:0,c1v:0,c2v:0,...o};u.px=u.x;units.set(id,u);return u}
 function part(o){const p={x:0,y:0,vx:0,vy:0,ax:0,ay:0,drag:0,t:0,life:.5,s0:.2,s1:0,se:'lin',rot:0,vr:0,tex:'glow',col:[1,1,1],a:1,add:true,fi:0,fo:.3,stretch:0,wx:1,wy:1,sq:1,layer:'world',floor:null,...o};if(parts.length<900)parts.push(p);return p}
 function burst(n,f){for(let i=0;i<n;i++)part(f(i,n))}
 function slash(o){slashes.push({x:0,y:0,r:.8,w:.35,a0:2.4,sweep:-3.4,tilt:0,sq:.45,col:[1,.3,.2],life:.3,t:0,seed:rnd(50),...o})}
@@ -315,7 +350,7 @@ function sprite(o){const s={k:0,seed:rnd(40),tex:'glow',x:0,y:0,w:1,h:1,rot:0,co
 function reset(){gen++;tweens=[];parts=[];slashes=[];sprites=[];ghosts=[];units.clear();Object.assign(cam,{x:0,y:0,z:1,r:0});shake.a=0;stop=0;slow=1;skipping=false;Object.assign(world,{dim:0,dimC:[.02,.02,.06],scene:null,art:null,live:null,sil:null,lift:0,scroll:0});cap=0;time=0;Object.assign(post,{bloom:.75,ab:0,rad:0,inv:0,bars:0,vig:.35,sat:1,cx:.5,cy:.5,flash:[1,1,1,0]})}
 function settle(){ // end of an action: nothing from a skipped scene may linger
 sprites=[];world.scene=null;world.sil=null;skipping=false;slow=1;stop=0;Object.assign(post,{ab:0,rad:0,inv:0,bars:0,sat:1,cx:.5,cy:.5})}
-return {TAU,clamp,lerp,rnd,ease,hex,zero,rigs,meshes,cam,post,world,units,view,shake,tw,wait,spring,part,burst,slash,sprite,cel:(mode,o)=>sprite({cel:mode+1,add:false,...o}),unit,mount,preload,reset,settle,clearFx(){parts=[];slashes=[];sprites=[];ghosts=[]},project,depth,step,render,layout,ghostsClear:()=>ghosts=[],
+return {TAU,legs,stride,clamp,lerp,rnd,ease,hex,zero,rigs,meshes,cam,post,world,units,view,shake,tw,wait,spring,part,burst,slash,sprite,cel:(mode,o)=>sprite({cel:mode+1,add:false,...o}),unit,mount,preload,reset,settle,clearFx(){parts=[];slashes=[];sprites=[];ghosts=[]},project,depth,step,render,layout,ghostsClear:()=>ghosts=[],
 anchor(u,k){const r=rigs[u.img],m=meshes[u.img],q=k=='tip'?r.arm[2]:k=='hand'?r.arm[1]:k=='head'?r.neck:r.hip,s=size(u),ar=m?m.ar:1;return [u.x+(q[0]-.5)*ar*s*(u.flip?-1:1),u.z+u.h+(1-q[1])*s]},
 hitstop:s=>{if(!skipping)stop=Math.max(stop,s)},kick:a=>{shake.a=Math.max(shake.a,a)},flash:(c,a=1)=>{post.flash=[...c,a]},
 tipOf(u){const s={follow:u,at:'tip',x:u.x,y:u.z+u.h+.5*u.s};posed(u,null);follow(s);return [s.x,s.y]},get gl(){return gl},get reason(){return reason},get draws(){return draws},get parts(){return parts.length},get time(){return time},get W(){return W},get H(){return H},

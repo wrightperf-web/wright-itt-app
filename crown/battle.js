@@ -95,7 +95,7 @@ root.innerHTML=`<section class="battle loading" onclick="tapStage(event)"><div c
 <div class="timeline"></div><div class="plates"></div><div class="numbers"></div><div class="titles"></div><div class="skiphint">Tap to skip ▸▸</div><div class="console"><div class="turnline"></div><div class="skills"></div></div></section>`
 globalThis.Lobby?.leave();let el=root.querySelector('.battle');el.style.setProperty('--pace',1/fast);Stage.reset();Stage.speed=fast;Stage.onFrame=plates;viewKey='';turnRing=null
 el.classList.toggle('flat',!Stage.mount(el))
-let need=['ruins','sky',...b.party.flatMap(p=>['u'+p.i,'a'+p.i]),...new Set(b.waves.flat().map(f=>'u'+f.e)),...(b.e==9?['u7']:[])]
+let need=['ruins','sky',...b.party.flatMap(p=>['u'+p.i,'a'+p.i,'r'+p.i,'g'+p.i]),...new Set(b.waves.flat().map(f=>'u'+f.e)),...(b.e==9?['u7']:[])]
 return Stage.preload([...new Set(need)]).then(()=>el.classList.remove('loading'))}
 function draw(){
 if(!root.querySelector('.battle')){let me=b;me.ready=buildBattle();return me.ready.then(async()=>{if(b!==me)return;await travel(true);if(b===me)draw()})}
@@ -112,11 +112,13 @@ async function travel(first){
 if(!Stage.gl)return;let me=b,el=root.querySelector('.battle'),W=Stage.world,from=W.scroll,D=first?4.4:7.2,hs,fs
 b.moving=true;el.classList.add('moving');syncUnits();b.party.forEach(p=>{let u=Stage.units.get(p.id);if(u){Stage.halt(u.pose);Moves.rest(u,150)}})
 hs=alive().map(p=>Stage.units.get(p.id)).filter(Boolean);fs=foes().map(p=>Stage.units.get(p.id)).filter(Boolean)
-let back=first?view0()*.62:0,go={q:0,get v(){return this.q},set v(q){this.q=q;W.scroll=from+D*q;fs.forEach(u=>{u.x=u.hx+D*(1-q);u.px=u.x});if(first)hs.forEach(u=>{u.x=u.hx-back*(1-Math.min(1,q*1.35))})}};go.v=0
-hs.forEach((u,k)=>{u.gait=0;u.gaitRate=15+k%3;Stage.tw(u,{walk:1},first?1:160)})
+let back=first?view0()*.62:0,// feet turn over by the ground they really cover, so they never slide
+go={q:0,get v(){return this.q},set v(q){const ds=Math.max(0,D*(q-this.q));this.q=q;W.scroll=from+D*q;fs.forEach(u=>{u.x=u.hx+D*(1-q);u.px=u.x});hs.forEach(u=>{let x0=u.x;if(first)u.x=u.hx-back*(1-Math.min(1,q*1.35));u.gait+=(ds+Math.max(0,u.x-x0))/([1.42,1.02,1.42,1.02,1.34,1.38][u.kind]*u.s)*Math.PI*2})}};go.v=0
+if(!first){hs.forEach(u=>Stage.tw(u.pose,{hy:-.05,sp:.16},150));await Stage.wait(150);if(b!==me)return}
+hs.forEach((u,k)=>{Stage.halt(u.pose);Object.assign(u.pose,Stage.zero());u.gait=k*1.7;u.run=true;u.walk=1})
 let steps=true;(async()=>{let n=0;while(steps&&b===me){await Stage.wait(200);if(!steps||b!==me)return;let u=hs[n++%hs.length];Moves.dust(u.x-.25,u.z,2,.6);Moves.sfx('step')}})()
-await Stage.tw(go,{v:1},first?1550:2300,t=>1-Math.pow(1-t,1.45));steps=false;if(b!==me)return
-hs.forEach(u=>{Stage.tw(u,{walk:0},190);Moves.dust(u.x+.2,u.z,3);u.pose.sp=-.1;Moves.rest(u,320)});fs.forEach((u,k)=>Stage.wait(k*90).then(()=>Moves.fidget(u)));await Stage.wait(300);if(b!==me)return;b.moving=false;el.classList.remove('moving')}
+await Stage.tw(go,{v:1},first?1650:2700,t=>1-Math.pow(1-t,1.45));steps=false;if(b!==me)return
+hs.forEach(u=>{u.run=false;u.walk=0;Moves.dust(u.x+.2,u.z,3);Object.assign(u.pose,{hy:-.06,sp:-.13,hx:-.04,arm:.12});Moves.rest(u,340)});fs.forEach((u,k)=>Stage.wait(k*90).then(()=>Moves.fidget(u)));await Stage.wait(300);if(b!==me)return;b.moving=false;el.classList.remove('moving')}
 const view0=()=>Stage.view.w
 let nextHabit=0
 function habits(){if(busy||!b||b.moving||Stage.time<nextHabit)return;nextHabit=Stage.time+2.2+Math.random()*2.6;let L=[...alive(),...foes()].map(p=>Stage.units.get(p.id)).filter(u=>u&&!u.fid&&!u.dead&&u.fps==0);if(L.length)Moves.fidget(L[Math.floor(Math.random()*L.length)])}
