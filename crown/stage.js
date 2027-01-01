@@ -29,9 +29,9 @@ for(let i=0;i<6;i++)rigs['r'+i]={...rigs['u'+i],feet:[]}
 const legs={0:{size:[226,137],hip:[-0.0464,0.4714],thigh:[126,137,31,31,0],shin:[96,122,29,1,130],tl:98.5951,ta:0.7064,sl:119},2:{size:[245,150],hip:[-0.0286,0.481],thigh:[139,150,31,31,0],shin:[102,109,34,-4,143],tl:116.9316,ta:0.7188,sl:106},4:{size:[244,141],hip:[0.1048,0.4714],thigh:[129,141,33,33,0],shin:[111,121,42,7,133],tl:97.2008,ta:0.6394,sl:110},5:{size:[238,157],hip:[0.0321,0.4905],thigh:[139,157,34,34,0],shin:[95,114,29,-2,143],tl:115.2562,ta:0.6747,sl:111},1:{size:[172,127],hip:[0.006,0.4381],thigh:[101,127,21,21,0],shin:[67,118,20,20,105],tl:104.8618,ta:0.6092,sl:92},3:{size:[138,120],hip:[0.0095,0.4381],thigh:[71,119,19,19,0],shin:[63,120,18,18,75],tl:88.7694,ta:0.3931,sl:96}}
 // Weapons are stiff. w:1 = own layer in front of the body (drawn with its hand), w:2 = own layer behind the fist.
 // zone = parts painted into the body that must move as one piece: [bone, ax, ay, bx, by, radius]
-for(const n of ['u0','r0','a0','u7'])rigs[n].w=2
-// where the blade starts in the drawing: grip goes behind the fist, blade in front of the body
-const cut={u0:[.632,1],r0:[.632,1],a0:[.72,1],u7:[0,.552]}
+for(const n of ['u0','r0','a0','u7','u2','r2'])rigs[n].w=1
+// swords turn at the wrist, fist included
+for(const [n,x,y] of [['u0',.571,.445],['r0',.571,.445],['a0',.679,.352],['u7',.403,.529]])rigs[n].arm=[rigs[n].arm[0],[x,y],rigs[n].arm[2]]
 for(const n of ['u1','r1','a1','u3','r3','a3'])rigs[n].w=1
 for(const n of ['u4','r4'])rigs[n].zone=[['wp',.25,.46,.47,.61,.14]]
 rigs.a4.zone=[['wp',.33,.37,.25,.58,.13]]
@@ -265,6 +265,7 @@ const run=art(u)[0]=='r'&&legs[u.kind]
 if(run){const W=u.walk,g=u.gait,c=stride(u.kind,g),robe=u.kind==1||u.kind==3,K=u.kind;p.leg=c
 p.hy+=c.y-run.hip[1];p.hx+=.02;p.sp+=[.2,.13,.17,.14,.15,.22][K]+.03*sn(g*2+.6);p.hd-=.1+.03*sn(g*2);p.cp+=.12+.06*sn(g*2)
 p.arm+=[.3,.05,.06,.1,.1,.07][K]*sn(g);p.off-=(robe?.3:.1)*sn(g);p.wp+=[.1,0,0,.1,.04,0][K]*sn(g-.7);p.sw+=[-.55,-.12,0,0,0,0][K]+(K?0:.08*sn(g-.5));p.sx*=1-.012*sn(g*2+1.2);p.sy*=1+.012*sn(g*2+1.2)}
+if(!run&&(u.kind==0||u.kind==7)){const e=p.sw*.22;p.arm+=e;p.sw-=e} // the arm carries part of every sword move
 const big=u.kind==9?1.8:1,sway=sn(t*1.9)*.09*big+sn(t*3.7+1)*.035
 poseMesh(m,p,[(sway+u.c1)*(u.foe?-1:1),(sn(t*1.9-1)*.17*big+sn(t*4.4)*.05+u.c2)*(u.foe?-1:1)],out);m.leg=p.leg;if(run)m.hipAt=[run.hip[0]+p.hx,run.hip[1]+p.hy];return m}
 const S0=zero
@@ -279,12 +280,13 @@ const n=P.length;if(n<3)return;for(let i=0;i<n;i++){const e=P[i],k=1-Math.pow(i/
 const C=[...w.col,1];for(let i=0;i<n-1;i++){if(P[i].i!=P[i+1].i)continue;const u0=1-(time-P[i].t)/w.life,u1=1-(time-P[i+1].t)/w.life,a=toClip(...P[i].a),b=toClip(...P[i].b),c=toClip(...P[i+1].a),d=toClip(...P[i+1].b);for(const [p,x,y] of [[a,u0,0],[b,u0,1],[c,u1,0],[b,u0,1],[d,u1,1],[c,u1,0]])push(p[0],p[1],x*.96,y,C)}
 flush(prog.slash,atlas.t,q=>{gl.uniform1f(q.seed,w.seed);gl.uniform1f(q.T,Math.floor(time*14))})}
 function unitQuads(u,m,local,off,col,my=1){const s=size(u),f=u.flip?-1:1,x=u.x+off[0],y=u.z+u.h+off[1],g=m.idx,cl=[]
-const sm=u.smear||0;for(let k=0;k<m.n;k++){let dx=0;if(sm){const back=f*local[k*2]/m.ar+.5,j=Math.floor(k/(GX+1));dx=-sm*Math.max(0,sm*f>0?1-back:back)*(.35+.9*Math.abs(Math.sin(j*12.9898)*43758.5%1))}cl.push(toClip(x+local[k*2]*s*f+dx,y+local[k*2+1]*s*my))}
+const sm=0; // bodies are never torn or stretched, speed is shown with after-images
+for(let k=0;k<m.n;k++){let dx=0;if(sm){const back=f*local[k*2]/m.ar+.5,j=Math.floor(k/(GX+1));dx=-sm*Math.max(0,sm*f>0?1-back:back)*(.35+.9*Math.abs(Math.sin(j*12.9898)*43758.5%1))}cl.push(toClip(x+local[k*2]*s*f+dx,y+local[k*2+1]*s*my))}
 for(let i=0;i<g.length;i++){const k=g[i];push(cl[k][0],cl[k][1],m.uv[k*2],m.uv[k*2+1],col)}}
 function drawWeapon(u,F,col,set,my=1,ra=[0,1]){const t=tex[u.img+'w'];if(!rigs[u.img].w||u.bare||!t||!F.quad)return;const s=size(u),f=u.flip?-1:1,Q=F.quad,mix=(a,b,k)=>[lerp(a[0],b[0],k),lerp(a[1],b[1],k)],[x0,x1]=ra,c=[mix(Q[0],Q[1],x0),mix(Q[0],Q[1],x1),mix(Q[3],Q[2],x1),mix(Q[3],Q[2],x0)].map(q=>toClip(u.x+q[0]*s*f,u.z+u.h+q[1]*s*my)),U=[[x0,0],[x1,0],[x1,1],[x0,1]];for(const i of [0,1,2,0,2,3])push(c[i][0],c[i][1],U[i][0],U[i][1],col);flush(prog.unit,t.t,q=>{set(q);gl.uniform2f(q.px,2/t.w,2/t.h)})}
 function drawUnit(u){if(u.a<=.003||!tex[art(u)])return;const F=frameOf(u);if(!F)return;const m=F.m;const d=world.dim*(u.lit?0:.72)*(1),T=u.tint,c=world.dimC
-if(u.trail>0&&!stop){u.tt=(u.tt||0)+1;if(u.tt%2==0)ghosts.push({u:{...u},m,local:Float32Array.from(F.local),t:0,life:.24,x:u.x})}
-const col=[lerp(T[0],c[0],d),lerp(T[1],c[1],d),lerp(T[2],c[2],d),u.a],t=tex[art(u)],set=q=>{if(world.sil)gl.uniform4f(q.flash,...world.sil[1],1);else gl.uniform4fv(q.flash,u.fill||u.flash);gl.uniform4f(q.rim,...u.rimC,world.sil?0:u.rim);gl.uniform2f(q.px,2/t.w,2/t.h);gl.uniform1f(q.burn,u.burn);gl.uniform3fv(q.burnC,u.burnC)},body=(c,s1,s2,my)=>{const back=m.r.w==2,K=cut[m.name];drawLegs(u,F,true,c,s1,my);if(back)drawWeapon(u,F,c,s2,my,K[0]>0?[0,K[0]]:[K[1],1]);drawLegs(u,F,false,c,s1,my);unitQuads(u,m,F.local,[0,0],c,my);flush(prog.unit,t.t,s1);drawWeapon(u,F,c,s2,my,back?K:undefined)};if(u.mirror){const rc=[col[0]*.55,col[1]*.55,col[2]*.6,u.a*u.mirror];const s2=q=>{set(q);gl.uniform4f(q.rim,0,0,0,0)};body(rc,s2,s2,-.8)}weaponTrail(u);body(col,set,q=>{set(q);if(u.hot&&!world.sil)gl.uniform4fv(q.flash,u.hot)})}
+if((u.trail>0||u.smear)&&!stop){u.tt=(u.tt||0)+1;if(u.tt%2==0)ghosts.push({u:{...u},m,local:Float32Array.from(F.local),t:0,life:.24,x:u.x})}
+const col=[lerp(T[0],c[0],d),lerp(T[1],c[1],d),lerp(T[2],c[2],d),u.a],t=tex[art(u)],set=q=>{if(world.sil)gl.uniform4f(q.flash,...world.sil[1],1);else gl.uniform4fv(q.flash,u.fill||u.flash);gl.uniform4f(q.rim,...u.rimC,world.sil?0:u.rim);gl.uniform2f(q.px,2/t.w,2/t.h);gl.uniform1f(q.burn,u.burn);gl.uniform3fv(q.burnC,u.burnC)},body=(c,s1,s2,my)=>{drawLegs(u,F,true,c,s1,my);drawLegs(u,F,false,c,s1,my);unitQuads(u,m,F.local,[0,0],c,my);flush(prog.unit,t.t,s1);drawWeapon(u,F,c,s2,my)};if(u.mirror){const rc=[col[0]*.55,col[1]*.55,col[2]*.6,u.a*u.mirror];const s2=q=>{set(q);gl.uniform4f(q.rim,0,0,0,0)};body(rc,s2,s2,-.8)}weaponTrail(u);body(col,set,set);if(u.hot&&!world.sil&&u.kind==0)drawWeapon(u,F,col,q=>{set(q);gl.uniform4fv(q.flash,u.hot);gl.uniform4f(q.rim,0,0,0,0)},1,[u.img=='a0'?.72:.632,1])}
 function drawGhosts(){for(const g of ghosts){const a=(1-g.t/g.life)*.5*g.u.a;unitQuads(g.u,g.m,g.local,[0,0],[1,1,1,a]);flush(prog.unit,tex[g.m.name].t,q=>{gl.uniform4f(q.flash,...g.u.trailC,.8);gl.uniform4f(q.rim,0,0,0,0);gl.uniform1f(q.burn,0)})}}
 function drawSlash(s){const k=clamp(s.t/s.life),hd=ease.out(clamp(k/.42)),tl=ease.in(clamp((k-.25)/.75))*.96,N=26,al=1-ease.in(clamp((k-.45)/.55)),c=Math.cos(s.tilt),n=Math.sin(s.tilt),P=[]
 for(let i=0;i<=N;i++){const q=lerp(tl,hd,i/N),a=s.a0+s.sweep*q,taper=Math.sin(clamp(i/N)*Math.PI*.5)*(1-(i/N)**9),wd=s.w*taper,R=s.r
