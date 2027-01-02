@@ -159,11 +159,11 @@ b.moving=true;el.classList.add('moving');syncUnits();b.party.forEach(p=>{let u=S
 hs=alive().map(p=>Stage.units.get(p.id)).filter(Boolean);fs=foes().map(p=>Stage.units.get(p.id)).filter(Boolean)
 let back=first?view0()*.62:0,// feet turn over by the ground they really cover, so they never slide
 go={q:0,get v(){return this.q},set v(q){const ds=Math.max(0,D*(q-this.q));this.q=q;W.scroll=from+D*q;fs.forEach(u=>{u.x=u.hx+D*(1-q);u.px=u.x});hs.forEach(u=>{let x0=u.x;if(first)u.x=u.hx-back*(1-q);u.gait+=(ds+Math.max(0,u.x-x0))/(u.kind?[0,1.44,1.55,1.46,1.52,1.5][u.kind]*u.s:Stage.strideOf(u))*Math.PI*2})}};go.v=0
-if(!first){hs.forEach(u=>Stage.playCels(u,u.kind?[[49,65],[52,152]]:[[115,90],[103,127]]));await Stage.wait(150);if(b!==me)return}
+if(!first){hs.forEach(u=>Stage.playCels(u,u.kind?[[49,65],[52,152]]:[[118,75],[120,75]]));await Stage.wait(150);if(b!==me)return}
 hs.forEach((u,k)=>{Stage.halt(u.pose);Object.assign(u.pose,Stage.zero());u.gait=u.kind?k*1.7:Stage.runGait(4);u.run=true;u.walk=0;Stage.tw(u,{walk:1},160,Stage.ease.lin)})
 let steps=true;(async()=>{let n=0;while(steps&&b===me){await Stage.wait(312);if(!steps||b!==me)return;let u=hs[n++%hs.length];Moves.dust(u.x-.25,u.z,2,.6);Moves.sfx('step')}})()
 await Stage.tw(go,{v:1},first?2475:3770,t=>t<.12?t*t/.2112:t>.88?1-(1-t)*(1-t)/.2112:(t-.06)/.88);steps=false;if(b!==me)return
-hs.forEach(u=>{Stage.playCels(u,u.kind?[[52,132],[50,94],[49,107],[48,175]]:[[101,105],[115,115],[114,110],[113,110],[112,90]]);Moves.dust(u.x+.2,u.z,3);Stage.tw(u,{walk:0},150,Stage.ease.out);Moves.pose(u,{hy:-.06,sp:-.13,hx:-.04,arm:.12},110).then(()=>Moves.rest(u,300)).then(()=>{u.run=false;u.walk=0})});fs.forEach((u,k)=>Stage.wait(k*90).then(()=>Moves.fidget(u)));await Stage.wait(430);if(b!==me)return;nextHabit=Stage.time+1.25;b.moving=false;el.classList.remove('moving')}
+hs.forEach(u=>{Stage.playCels(u,u.kind?[[52,132],[50,94],[49,107],[48,175]]:[[124,105],[119,85],[118,85],[117,85],[112,150]]);Moves.dust(u.x+.2,u.z,3);Stage.tw(u,{walk:0},150,Stage.ease.out);Moves.pose(u,{hy:-.06,sp:-.13,hx:-.04,arm:.12},110).then(()=>Moves.rest(u,300)).then(()=>{u.run=false;u.walk=0})});fs.forEach((u,k)=>Stage.wait(k*90).then(()=>Moves.fidget(u)));await Stage.wait(430);if(b!==me)return;nextHabit=Stage.time+1.25;b.moving=false;el.classList.remove('moving')}
 const view0=()=>Stage.view.w
 let nextHabit=0
 function habits(){if(busy||!b||b.moving||Stage.time<nextHabit)return;nextHabit=Stage.time+2.2+Math.random()*2.6;let L=[...alive(),...foes()].map(p=>Stage.units.get(p.id)).filter(u=>u&&!u.fid&&!u.ready&&!u.dead&&u.fps==0);if(L.length)Moves.fidget(L[Math.floor(Math.random()*L.length)])}
@@ -208,7 +208,7 @@ if(b!==me)return;Stage.settle();nextHabit=Stage.time+1.25;Moves.ui.cine(false);i
 for(let x of [...b.party,...b.foes]){x.shown=x.h;let v=U(x.id);if(v&&!x.h&&!v.dead)Moves.fall(v)}
 b.foes=b.foes.filter(x=>x.h>0)
 if(!alive().length||!foes().length){await Stage.wait(520);if(b!==me)return
-if(!foes().length&&b.wave==b.waves.length-1){banner('Victory','win');Moves.sfx('heal');for(let x of alive()){let v=U(x.id);if(!x.i)Stage.playCels(v,[[125,200],[126,480],[127,1400]]);Stage.tw(v,{h:.22},170).then(()=>Stage.tw(v,{h:0},170,Stage.ease.in));Moves.embers(v.x,v.z+.2,[1,.85,.4],10)}await Stage.wait(1150);if(b!==me)return}
+if(!foes().length&&b.wave==b.waves.length-1){banner('Victory','win');Moves.sfx('heal');for(let x of alive()){let v=U(x.id);if(!x.i)Stage.playCels(v,[[125,200],[126,480],[125,160],[127,180],[112,300]]);Stage.tw(v,{h:.22},170).then(()=>Stage.tw(v,{h:0},170,Stage.ease.in));Moves.embers(v.x,v.z+.2,[1,.85,.4],10)}await Stage.wait(1150);if(b!==me)return}
 for(let [id,v] of Stage.units)if(v.foe)Stage.units.delete(id)
 if(alive().length&&b.wave<b.waves.length-1){b.wave++;spawn();b.msg='Another wave approaches';await travel();if(b!==me)return}}
 advance()}

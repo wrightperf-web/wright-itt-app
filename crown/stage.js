@@ -8,8 +8,8 @@ const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255)
 /* ---------- rigs: bone anchors as fractions of each sprite ---------- */
 // hip, neck, top, arm [shoulder, hand, tip], cape [root, mid, tip], hair [root, mid, tip], off (rear arm or shield), feet
 const rigs={
-// Kael: k2-stance.webp, one drawing with the sword in its sheath. Only used until his sheets are loaded.
-u0:{hip:[.69,.47],neck:[.73,.15],top:[.76,.02],arm:[[.69,.21],[.84,.4],[.93,.35]],cape:[[.6,.2],[.4,.42],[.2,.62]],hair:[[.67,.11],[.62,.12],[.6,.15]],feet:[[.53,.97],[.8,.97]],zone:[['hip',.93,.35,.88,.45,.05]]},
+// Kael: k3-stance.webp, one drawing with the sword in its sheath. Only used until his sheets are loaded.
+u0:{hip:[.58,.48],neck:[.61,.18],top:[.63,.02],arm:[[.48,.24],[.45,.37],[.63,.42]],cape:[[.42,.23],[.24,.39],[.09,.59]],hair:[[.52,.08],[.46,.11],[.43,.14]],feet:[[.23,.97],[.85,.97]],zone:[['hip',.8,.35,.69,.47,.05]]},
 u1:{hip:[.5,.5],neck:[.54,.2],top:[.55,.02],arm:[[.58,.27],[.73,.38],[.92,.05]],cape:[[.4,.24],[.28,.45],[.08,.72]],hair:[[.45,.15],[.3,.27],[.18,.44]],feet:[[.22,.97],[.72,.97]]},
 u2:{hip:[.46,.46],neck:[.47,.2],top:[.43,.05],arm:[[.58,.28],[.88,.28],[.96,.24]],bow:[[.72,.03],[.87,.28],[.73,.58]],cape:[[.28,.25],[.18,.5],[.07,.74]],feet:[[.1,.97],[.75,.97]]},
 u3:{hip:[.5,.45],neck:[.5,.27],top:[.45,.05],arm:[[.58,.33],[.77,.31],[1,.24]],off:[[.42,.35],[.1,.5]],cape:[[.33,.55],[.18,.72],[.05,.85]],hair:[[.33,.12],[.24,.18],[.14,.25]],feet:[[.18,.97],[.65,.97]]},
@@ -222,7 +222,7 @@ const done=[];tweens=tweens.filter(t=>{t.t+=dt;const k=clamp(t.t/t.d),e=t.e(k);f
 for(const p of parts){p.t+=dt;p.vx+=p.ax*dt;p.vy+=p.ay*dt;if(p.drag){const d=Math.exp(-p.drag*dt);p.vx*=d;p.vy*=d}p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;if(p.floor!=null&&p.y<p.floor){p.y=p.floor;p.vy*=-.4;p.vx*=.6;p.vr*=.5}}
 parts=parts.filter(p=>p.t<p.life);for(const s of slashes)s.t+=dt;slashes=slashes.filter(s=>s.t<s.life);for(const g of ghosts)g.t+=dt;ghosts=ghosts.filter(g=>g.t<g.life)
 for(const u of units.values()){ // idle breathing, cloth follow-through from real movement
-if(u.pace)u.gait+=Math.min(dt*(u.kind?1.92:4),Math.abs(u.x-u.px)/strideOf(u))*TAU
+if(u.pace)u.gait+=Math.min(u.kind?dt*1.92:Infinity,Math.abs(u.x-u.px)/strideOf(u))*TAU
 if(u.sm){const k=1-Math.exp(-dt*48);for(const n in u.pose)u.sm[n]=n=='rot'?u.pose[n]:lerp(u.sm[n],u.pose[n],k)}else u.sm={...u.pose}
 const a=clamp((u.x-u.px)/dt*.11*(u.face),-1.1,1.1)||0;u.px=u.x;const vy=clamp((u.h-u.ph)/dt*.1,-.8,.8)||0;u.ph=u.h
 u.vel=lerp(u.vel,a,1-Math.exp(-dt*16));u.gait+=dt*u.gaitRate*(u.walk>.01?1:0);u.c1v+=((-u.vel*.7-vy*.5-u.walk*(u.kind==1||u.kind==3?.14:u.kind==4?.22:.34))-u.c1)*130*dt-u.c1v*9*dt;u.c1+=u.c1v*dt;u.c2v+=(u.c1*1.5-u.c2)*95*dt-u.c2v*7*dt;u.c2+=u.c2v*dt;u.c1=clamp(u.c1,-1.2,1.2);u.c2=clamp(u.c2,-1.5,1.5)
@@ -267,7 +267,7 @@ function limb(k,t){t=((t%1)+1)%1;let i=0;while(beat[i+1][0]<t)i++;const n=beat.l
 function stride(k,g){const L=legs[k],t=g/TAU,tl=L.tl/420,sl=L.sl/420,R=[limb(k,t),limb(k,t+.5)].map(([h,n])=>{const s=h-n,kx=Math.sin(h)*tl,ky=-Math.cos(h)*tl,sx=Math.sin(s),sy=-Math.cos(s);return {h,s,kx,ky,low:Math.min(...[-.03,.1].map(f=>ky+sy*sl+f*sx))}})
 return {R,y:-Math.min(R[0].low,R[1].low)+.028*Math.max(0,Math.cos(g*2+.9))}}
 // Standing legs: both feet stay planted wherever the hips go, so the knees do the bending.
-const footAt={0:[.65,.1],1:[.62,.34],2:[.75,.1],3:[.6,.3],4:[.82,.17],5:[.78,.1]}
+const footAt={0:[.85,.23],1:[.62,.34],2:[.75,.1],3:[.6,.3],4:[.82,.17],5:[.78,.1]}
 function stance(k,hx,hy){const L=legs[k],tl=L.tl/420,sl=L.sl/420,ar=(meshes['u'+k]||meshes['r'+k]).ar;return [0,1].map(i=>{const x=(footAt[k][i]-.5)*ar-hx-(i?.022:-.008),y=.02-hy-(i?.008:0),D=clamp(Math.hypot(x,y),.05,tl+sl-.002),h=Math.atan2(x,-y)+Math.acos(clamp((tl*tl+D*D-sl*sl)/(2*tl*D),-1,1)),kx=Math.sin(h)*tl,ky=-Math.cos(h)*tl,q=D/Math.max(D,Math.hypot(x,y)),s=Math.atan2(x*q-kx,-(y*q-ky));return {h,s,kx,ky}})}
 function footwork(u,p,run){const k=u.kind,L=legs[k],tl=L.tl/420,W=clamp(u.walk),A=clamp(u.air),c=stride(k,u.gait),robe=k==1||k==3?.55:1,hx=run.hip[0]+p.hx+.02*W,sy=run.hip[1]+p.hy,hy=lerp(sy,c.y+p.hy*.5,W),st=W<1?stance(k,hx,hy):c.R
 const R=[0,1].map(i=>{let h=lerp(st[i].h,c.R[i].h,W),s=lerp(st[i].s,c.R[i].s,W);h=lerp(h,[.85,.2][i]*robe,A);s=lerp(s,[-.35,-1.15][i]*robe,A);return {h,s,kx:Math.sin(h)*tl,ky:-Math.cos(h)*tl}})
@@ -290,10 +290,10 @@ p.arm+=W*[.34,.14,.13,.18,.21,.2][K]*sn(g);p.off-=W*(robe?.34:.19)*sn(g);p.wp+=W
 if((!run||u.walk<.5)&&u.kind==7){const e=p.sw*.22;p.arm+=e;p.sw-=e} // the arm carries part of every sword move
 const big=u.kind==9?1.8:1,sway=sn(t*1.9)*.09*big+sn(t*3.7+1)*.035
 poseMesh(m,p,[(sway+u.c1)*(u.foe?-1:1),(sn(t*1.9-1)*.17*big+sn(t*4.4)*.05+u.c2)*(u.foe?-1:1)],out);m.leg=p.leg;if(run)m.hipAt=[run.hip[0]+p.hx,run.hip[1]+p.hy];return m}
-// Kael's run, k2-run.webp. Heel and toe positions show the planted foot moving back about 102 px per cell in
-// the four ground cells. Nothing touches the floor in the two air cells, so they only need 60 px.
-// One stride is two steps of 528 px. This is the only place his stride length is set.
-const runGround=102,runAir=60,runStep=runGround*4+runAir*2,runScale=1.1
+// k3-run: the sole travels about 99 px per contact drawing. Two shorter
+// airborne exposures close each 522 px step. 409 px tall vs 329 in guard.
+const runGround=99,runAir=63,runStep=runGround*4+runAir*2,runScale=1.16
+// Match the stride by distance alone. Keep the body anchored to its shadow.
 const S0=zero,strideLen=[2*runStep*runScale/512,1.02,1.42,1.02,1.34,1.38]
 // World distance for one full stride of this fighter.
 const strideOf=u=>strideLen[u.kind]*u.s*(u.kind?1:depth(u.z))
@@ -336,11 +336,11 @@ function drawWeapon(u,F,col,set,my=1,ra=[0,1]){const t=tex[u.img+'w'];if(!rigs[u
 // Baked weapons stay straight. The procedural rig remains available on a cache miss.
 // Whole drawings, with ground registration shared by the pose and run sheets.
 // Numbers: 16-21 act, 32-39 jog, 48-53 guard, 56-61 sling, 64-69 enemy, 80-83 ready (everyone but Kael).
-// Kael alone: 100-111 k2-run, 112-127 k2-guard, 128-143 k2-blade. His sword is only out in 128-141.
+// Kael alone: 100-111 k3-run, 112-127 k3-guard, 128-143 k3-blade. His sword is only out in 128-141.
 function sheet(u,i){
- if(i>=128)return 'k2-blade'
- if(i>=112)return 'k2-guard'
- if(i>=100)return 'k2-run'
+ if(i>=128)return 'k3-blade'
+ if(i>=112)return 'k3-guard'
+ if(i>=100)return 'k3-run'
  if(i>=80)return 'ready'+u.kind
  if(i>=64)return 'enemy'+u.kind
  if(i>=56)return 'sling'
@@ -387,7 +387,7 @@ function celIndex(u){
  }
  if(u.ready)return readyCel(u)
  if(u.run&&u.air<.01&&u.img==='u'+k){
-  if(k===0){if(tex['k2-run'])return runCel(u)}
+  if(k===0){if(tex['k3-run'])return runCel(u)}
   else{
    if(u.walk<.28&&loaded)return 52
    if(tex['jog'+k])return 32+Math.floor(((u.gait/TAU%1)+1)%1*8)
@@ -396,9 +396,9 @@ function celIndex(u){
  if(!loaded)return k===2&&tex.act2&&!u.run&&!u.air&&u.img==='u2'?16:-1
  if(k>=6)return 64
  if(k===0){
-  // The cape drifts out and back. Every second breath starts with a blink.
+  // Rise through the four wide stances and exhale in reverse. Blink at rest.
   if(time<(u.relax||0)+.25)return 112
-  const t=time+(u.seed||0),q=t%2.4
+  const t=u.relax==null?time+(u.seed||0):time-u.relax,q=t%2.4
   if(q>.14&&q<.25&&Math.floor(t/2.4)%2===0)return 116
   return [112,113,114,115,114,113][Math.min(5,Math.floor(q/.4))]
  }
@@ -414,10 +414,9 @@ function paintCel(u,index,dim){
  const t=tex[sheet(u,index)],sz=u.s*(foe?1:depth(u.z)),sign=u.flip?-1:1
  const cols=base>=100||base===32?4:base===80?2:3
  const rows=t.h/(t.w/cols),i=index-base,x0=i%cols,y0=Math.floor(i/cols)
- // Kael's run is drawn about a quarter larger than his other sheets, so it gets a smaller scale.
- const scale=foe?[1.55,1.55,1.5,1.42][u.kind-6]:base===100?runScale:base>100?kaelScale:1.44
+ const scale=foe?[1.55,1.55,1.5,1.42][u.kind-6]:base===100?runScale:base>100?kaelSize(index):1.44
  // A slow breath while the ready pose is held. The soles stay on the ground line.
- const breath=u.ready?1+.008*Math.sin((time-u.ready.start)*3.2):1
+ const breath=u.ready&&u.kind?1+.008*Math.sin((time-u.ready.start)*3.2):1
  const tint=u.tint.map((k,j)=>lerp(k,world.dimC[j],dim))
  const corners=[[0,0],[1,0],[1,1],[0,1]]
  function layer(fade,sy){
@@ -489,18 +488,27 @@ const celTips={
  2:[[.23,.45],[.37,.60],[.5,.664],[.473,.738],[.427,.87],[.39,.71]],
  3:[[.32,.3],[.29,.65],[.34,.92],[.31,.96],[.46,.78],[.54,.67]]
 }
-// Kael's sword in k2-blade.webp: guard x, y and tip x, y in pixels of each 512 px cell.
-const kaelScale=1.38,kaelSword=[[281,292,286,285],[243,304,356,250],[317,182,418,104],[214,129,91,136],[321,175,423,95],[317,355,403,445],[153,331,37,388],[325,418,442,474],[328,243,421,154],[348,251,475,250],[258,248,342,153],[301,160,407,88],[277,299,370,381],[182,310,276,390]]
+// Kael's sword in k3-blade.webp: guard x, y and tip x, y in pixels of each 512 px cell.
+// The sword sheet was drawn about 18% smaller than the idle. This keeps his head the same size;
+// the upright cells (draw, slide home, click) grow less so he doesn't tower over the party.
+const kaelScale=1.44,kaelSize=i=>kaelScale*(i<128?1:[128,142,143].includes(i)?1.1:1.18),kaelSword=[
+ [299,253,226,310],[256,412,340,485],[295,252,372,172],[155,230,53,260],
+ [260,228,340,155],[313,429,402,495],[150,325,43,326],[240,406,339,448],
+ [310,358,412,395],[322,321,432,320],[230,321,154,241],[248,232,325,157],
+ [260,361,349,426],[176,353,251,431],[260,302,239,321]]
+// Pommel on the idle, ready, recoil, landing and victory drawings.
+const kaelHilt=[[309,299],[309,296],[309,295],[309,293],[309,299],[309,299],[305,293],[301,293],[301,299],[301,299],[300,300],[271,261],[285,322],[293,291],[286,292],[308,298]]
 // World points of his guard and tip, or nothing while the sword is in its sheath.
 function swordAt(u,index){
  const p=index>=128&&kaelSword[index-128];if(!p)return
- const z=u.s*depth(u.z)*kaelScale/512,at=(x,y)=>[u.x+(x-220)*z*(u.flip?-1:1),u.z+u.h+(486-y)*z]
+ const z=u.s*depth(u.z)*kaelSize(index)/512,at=(x,y)=>[u.x+(x-220)*z*(u.flip?-1:1),u.z+u.h+(486-y)*z]
  return [at(p[0],p[1]),at(p[2],p[3])]
 }
 function paintedTip(u,index=celIndex(u)){
  const z=u.s*depth(u.z)
  if(u.kind===0&&index>=0){const w=swordAt(u,index);if(w)return w[1]
-  return [u.x+.11*z*(u.flip?-1:1),u.z+u.h+.58*z]} // sheathed: the hilt at his hip
+  const [x,y]=index===143?[287,287]:kaelHilt[index-112]||kaelHilt[0]
+  const k=kaelSize(index)*z/512;return [u.x+(x-220)*k*(u.flip?-1:1),u.z+u.h+(486-y)*k]}
  const a=u.kind===5&&index===60?[.39,.75]:celTips[u.kind]?.[index-16];if(!a)return
  return [u.x+a[0]*z*(u.flip?-1:1),u.z+u.h+a[1]*z]
 }
@@ -551,7 +559,7 @@ const wanted=new Set()
 // Kael has no separate attack, run body or leg pictures, so a0, r0 and g0 are dropped from any list.
 function preload(list,guardOnly=false){list=[...new Set(list)].filter(n=>!/^[arg]0$/.test(n));for(let k=0;k<10;k++)if(list.includes('u'+k)){
  if(k>=6)list.push('enemy'+k)
- else if(!k)list.push('k2-guard',...(guardOnly?[]:['k2-run','k2-blade']))
+ else if(!k)list.push('k3-guard',...(guardOnly?[]:['k3-run','k3-blade']))
  else {list.push('guard'+k);if(guardOnly)continue;list.push('jog'+k,'act'+k);if(k===5)list.push('sling')}
 }return Promise.all([...new Set(list)].map(n=>{wanted.add(n);return texture(n,n=='ruins'||n=='sky')}))}
 async function frame(t){

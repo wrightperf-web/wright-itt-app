@@ -43,7 +43,7 @@ async function leapHome(u,idle,ms=330){await wait(40)
   S.playCels(u,[[134,85],[138,ms*.75],[134,ms*.25+70],[140,75],[141,75],[142,75],[143,210]])
   wait(ms+290).then(()=>sfx('sheathe'));wait(ms+380).then(()=>sfx('click'))
  }
- u.img=idle;if(u.kind===4)S.playCels(u,[[17,126],[18,171],[16,151],[17,108],[52,103],[48,155]]);u.air=.001;pose(u,{sp:-.06,sw:-.3,arm:0,hx:0},80,E.io);u.trail=0;await leap(u,u.hx,u.hz,ms,.3,-.16);await rest(u,u.kind?240:340);calmDown(u)}
+ u.img=idle;if(u.kind===4)S.playCels(u,[[17,126],[18,171],[16,151],[17,108],[52,103],[48,155]]);u.air=.001;pose(u,{sp:-.06,sw:-.3,arm:0,hx:0},80,E.io);u.trail=0;await leap(u,u.hx,u.hz,ms,.3,-.16);await rest(u,u.kind?240:480);calmDown(u)}
 // Swing the separate weapon through an arc. Angles are relative to its resting pose; negative is up and back.
 // how far back each blade may go before it would cut across its owner's face
 const most={u7:-1.9,u8:-2.1}
@@ -73,7 +73,7 @@ function field(u,show=true){world.scene=null;for(const v of S.units.values())if(
 // A held silhouette frame: flat page, flat figures.
 async function still(ms,page,figure){if(S.skip)return;world.sil=[page,figure];await wait(ms);world.sil=null}
 async function ink(ms=120,a=[0,0,0],b=white){post.inkA=a;post.inkB=b;post.inv=1;await wait(ms);post.inv=0}
-async function outro(u,idle){await wait(520);u.img=idle;Object.assign(u.pose,S.zero());u.s=u.hs;calmDown(u);if(Math.hypot(u.x-u.hx,u.z-u.hz)>.004||u.a<.9){u.px=u.x=u.hx;u.z=u.hz;u.h=.55;u.a=0;u.mix=null;u.air=.9;if(u.kind===0)S.playCels(u,[[115,190],[124,190],[115,70],[114,70],[113,70]]) // the cape lifts as he drops, then a low landing
+async function outro(u,idle){await wait(520);u.img=idle;Object.assign(u.pose,S.zero());u.s=u.hs;calmDown(u);if(Math.hypot(u.x-u.hx,u.z-u.hz)>.004||u.a<.9){u.px=u.x=u.hx;u.z=u.hz;u.h=.55;u.a=0;u.mix=null;u.air=.9;if(u.kind===0)S.playCels(u,[[117,190],[124,110],[119,60],[118,60],[117,60],[112,100]]) // absorb the landing and rise back to idle
  if(u.kind===5)S.playCels(u,[[18,216],[21,93],[16,76]])
  tw(u,{a:1},90);tw(u,{air:.001},230,E.io);tw(u,{h:0},230,E.inS).then(async()=>{dust(u.x,u.z,5);await pose(u,{hy:-.085,sp:.1},70);await rest(u,210);if(!u.run)u.air=0})}world.scene&&tw(world.scene,{amt:0},260);dim(0,300);await wide(380);ui.cine(false)}
 const zone=T=>{const x=T.reduce((a,u)=>a+u.x,0)/T.length,z=T.reduce((a,u)=>a+u.z,0)/T.length;return [x,z]}
@@ -160,7 +160,7 @@ async u=>{u.wt={p:[],life:.2,col:foeCol[8][0],seed:5};await pose(u,{sw:-1.1,arm:
 async u=>{await pose(u,{sp:-.16,cp:-.4,hd:-.2},420);await pose(u,{sp:.08,cp:.35,hd:.12},240,E.in);const q=S.anchor(u,'head');for(let k=0;k<7;k++)part({tex:'smoke',col:foeCol[9][k%2],x:q[0]-.35*u.s,y:q[1]+.08,vx:-rnd(.4,1.3),vy:rnd(-.1,.5),life:rnd(.4,.8),s0:.12,s1:.5,a:.5,rot:rnd(6)});await rest(u,420)}]
 // Small actions lead back through the same stance used at rest.
 const habits=[
- [[113,130],[114,140],[127,560],[114,150],[113,140],[112,130]], // Kael rests a hand on the sheathed sword
+ [[113,130],[114,140],[115,320],[114,150],[113,140],[112,130]], // Kael takes a deep breath
  [[16,96],[18,201],[21,150],[16,154],[48,144]],
  [[52,158],[17,210],[18,174],[17,202],[16,142],[48,123]],
  [[17,136],[18,220],[20,172],[18,132],[16,165],[48,156]],

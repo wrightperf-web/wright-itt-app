@@ -60,8 +60,8 @@ await wait(90)
 // e. flick, turn the blade, slide it home
 S.playCels(u,[[140,130],[141,120],[142,160],[143,1500]]);wait(255).then(()=>sfx('sheathe'));await wait(415)
 // f. the click
-arrive();S.playCels(u,[[143,1600]]);sfx('click');T.forEach(v=>{v.fill=null})
-{const q=S.paintedTip(u,121);part({tex:'star',x:q[0],y:q[1],col:white,life:.25,s0:0,s1:1,se:'sin',layer:'top'})}
+arrive();S.playCels(u,[[143,540],[112,1060]]);sfx('click');T.forEach(v=>{v.fill=null})
+{const q=S.paintedTip(u,143);part({tex:'star',x:q[0],y:q[1],col:white,life:.25,s0:0,s1:1,se:'sin',layer:'top'})}
 const W=view.portrait?2.4:2.8,main=[[0,40],[1,45],[2,55],[3,90],[4,80],[5,80],[6,90],[7,110],[12,130],[13,140],[14,160],[15,160]]
 show('fx0',main,{x,y:z+.6,w:W,rot:-.3,flip:true,add:true,layer:'top'});wait(70).then(()=>{show('fx0',main.slice(1,8),{x,y:z+.6,w:W*.85,rot:.5,add:true,layer:'top'});S.kick(.1)});each(T,v=>cut(v.x,v.z+.5*v.s,2.6,rnd(6)))
 world.scene.b=[.62,.06,.06];world.scene.d=[1,.5,.25];tw(world.scene,{amt:0},420,E.in);S.flash(P[2],.9);S.kick(.16);sfx('boom');crack(x,z,c,2.6)
