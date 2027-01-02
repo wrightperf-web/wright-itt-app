@@ -14,17 +14,25 @@ const tints={day:[1,1,1],dawn:[1,.9,.84],dusk:[1,.8,.68],night:[.5,.58,.9]}
 const logo='<svg class="crest" viewBox="0 0 300 120" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8dc"/><stop offset=".5" stop-color="#ffd373"/><stop offset="1" stop-color="#b9702a"/></linearGradient></defs><g fill="url(#lg)" stroke="#4a210c" stroke-width="2" stroke-linejoin="round"><path d="M92 96 78 38l34 26 38-50 38 50 34-26-14 58c-36-10-80-10-116 0z"/><path d="M96 102c34-9 74-9 108 0l-3 10c-32-8-70-8-102 0z"/><circle cx="150" cy="12" r="7"/><circle cx="76" cy="34" r="6"/><circle cx="224" cy="34" r="6"/></g><path d="M150 50l13 18-13 20-13-20z" fill="#e8344a" stroke="#4a210c" stroke-width="2"/><path d="M150 50l5 18-5 20-5-20z" fill="#ff8a8f"/><g stroke="#ffd98c" stroke-width="2" fill="none"><path d="M70 104H8m222 0h62"/><path d="M8 104l10-5v10zM292 104l-10-5v10z" fill="#ffd98c"/></g></svg>'
 function title(){
 mode='title';token++;const me=token;clearTimeout(timer)
-root.innerHTML='<section class="title" onclick="Lobby.start()"><div class="logo">'+logo+'<h1><span>Crown</span><em>of the</em><span>Abyss</span></h1></div><button class="tap">Tap to start</button><p class="ver">v0.14.2 · Plays offline · No ads, no gacha</p></section>'
+root.innerHTML='<section class="title" onclick="Lobby.start()"><div class="logo">'+logo+'<h1><span>Crown</span><em>of the</em><span>Abyss</span></h1></div><button class="tap">Tap to start</button><p class="ver">v0.15.0 · Plays offline · No ads, no gacha</p></section>'
 const el=root.querySelector('.title');el.classList.add('loading');if(!S.mount(el)){el.classList.add('flatlobby');el.classList.remove('loading');return}
-S.reset();S.cap=30;S.speed=1;S.onFrame=null;layoutTitle();S.preload(['u0','u1','u2','u3','u4','u5'],true).then(()=>{if(token==me)el.classList.remove('loading')});S.preload(['city','k3-city'])
-S.onFrame=()=>{if(key!=view.portrait+view.w.toFixed(1))layoutTitle();cam.x+=(aimX*.12-cam.x)*.04;if(Math.random()<.35)part({tex:Math.random()<.3?'star':'glow',col:hex(Math.random()<.5?'#ffb35c':'#fff0b0'),x:rnd(-.6,.6)*view.w,y:-view.h*view.base+rnd(0,.3)*view.h,vx:rnd(.1,.5),vy:rnd(.2,.8),life:rnd(1.5,3.5),s0:rnd(.03,.09),s1:0,fi:.2,layer:'top'})}
-;(async()=>{while(token==me){await wait(3200);if(token!=me)return;for(const u of S.units.values()){u.c1v-=rnd(5,9);u.c2v-=rnd(3,7)}// a gust
-}})()}
+S.reset();S.cap=30;S.speed=1;S.onFrame=null;layoutTitle();S.preload(['title'],true).then(()=>{if(token==me)el.classList.remove('loading')});S.preload(['city','k3-city'])
+let fog=0
+S.onFrame=()=>{if(key!=view.portrait+view.w.toFixed(1))layoutTitle();cam.x+=(aimX*.1-cam.x)*.04
+// Embers from the terrace, and petals over the clouds, away from the faces.
+if(Math.random()<.16)part({tex:Math.random()<.3?'star':'glow',col:hex(Math.random()<.5?'#ffb35c':'#fff0b0'),x:rnd(-.55,.55)*view.w,y:spotY(rnd(.84,1)),vx:rnd(.1,.4),vy:rnd(.15,.55),life:rnd(2,4),s0:rnd(.03,.07),s1:0,fi:.2,layer:'top',a:.85})
+if(Math.random()<.04)part({tex:'petal',add:false,col:hex('#ffe3c2'),x:spotX(rnd(.78,.95)),y:spotY(rnd(.12,.6)),vx:rnd(.15,.4),vy:rnd(-.25,-.05),life:rnd(3,6),s0:rnd(.035,.07),s1:.03,rot:rnd(6),vr:rnd(-2,2),fi:.15,fo:.8,layer:'top',a:.85})
+// Mist drifts over the sea of clouds on the right.
+if(S.time>fog){fog=S.time+1.5;part({tex:'glow',col:hex('#ffd9b0'),x:spotX(rnd(.5,.95)),y:spotY(rnd(.5,.72)),vx:rnd(.04,.1),vy:0,life:rnd(8,12),s0:rnd(1.2,2),s1:rnd(2,2.6),wy:.28,fi:.35,fo:.6,a:.1,layer:'ground'})}}
+}
 let key=''
-function layoutTitle(){key=view.portrait+view.w.toFixed(1);S.units.clear();const pu=Math.max(view.w,view.h)/2,cy=view.h*(.5-view.base),hy=view.portrait?-.34:-.235
-post.bloom=.5;world.scene={mode:6,amt:1,t0:0,a:hex('#1b1038'),b:hex('#f0703a'),d:hex('#fff0bc'),cx:0,cy:hy,e:[0,view.portrait?.3:.16,view.portrait?.3:.26]}
-const g=cy+hy*pu,rows=view.portrait?[[3,-1.02,.16,.92],[4,.05,.2,1.02],[2,1.0,.16,.92],[1,-.72,-.5,1],[5,.82,-.5,.95],[0,.0,-.78,1.22]]:[[4,-1.5,.03,1.12],[3,-2.35,.0,1],[2,1.3,.03,1.05],[5,2.2,-.02,.95],[1,-.75,-.1,1.05],[0,.28,-.2,1.3]]
-const m=view.portrait?1:Math.min(1.1,view.w/5.6);rows.forEach(([i,x,dz,s],k)=>S.unit('t'+i,{img:'u'+i,kind:i,x:x*m,z:g+dz-.1,px:x*m,s:s/(1-.1*(g+dz-.1)),shadow:0,mirror:.4,tint:[.62+k*.05,.48+k*.055,.52+k*.05],rim:.55,rimC:hex('#ffb45e'),rate:.9}));tw(cam,{z:1.05},6000,E.out)}
+// Places on the painting, as fractions from its top left corner.
+const spotX=f=>(f-.5)*view.w*1.03,spotY=f=>view.h*(1-f)-view.h*view.base
+function layoutTitle(){key=view.portrait+view.w.toFixed(1);S.units.clear()
+post.bloom=.34;post.vig=.22;world.scene=null;world.live=null;world.art={img:'title',span:1.03,fx:.5,fy:.5,par:1,tint:[1,1,1]}
+// The sunrise breathes.
+const sun=S.sprite({tex:'glow',col:hex('#ffb060'),x:spotX(.75),y:spotY(.41),w:1.5,h:1.1,a:.22,layer:'ground'}),me=token;(async()=>{while(token==me&&mode=='title'){await tw(sun,{a:.42},3200,E.io);await tw(sun,{a:.2},3200,E.io)}})()
+cam.z=1;tw(cam,{z:1.07},16000,E.io)}
 let busyStart=false
 async function start(){if(busyStart||mode!='title')return;busyStart=true;Moves.sfx('guard');Moves.sfx('magic');const el=root.querySelector('.title');el.classList.add('leaving');if(S.gl){for(const u of S.units.values()){u.c1v-=10;u.c2v-=8}tw(cam,{z:1.5,y:.1},520,E.in);S.flash([1,.95,.8],.5)}await Promise.race([S.preload(['city',s.lobby?'u'+s.lobby:'k3-city']),new Promise(r=>setTimeout(r,4000))]);setTimeout(()=>{busyStart=false;mode='';who=-1;home();root.querySelector('.veil')?.classList.add('arrive')},560)}
 
