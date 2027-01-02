@@ -1,10 +1,10 @@
 paths.Gear='M2 6l6-4 4 4 4-4 6 4-3 5-2-1v12H7V10l-2 1z M7 16h10'
 paths.Hunts='M2 4l6 3 4-4 4 4 6-3-3 12-7 6-7-6z M7 11l3 2m7-2-3 2m-4 3h4'
-const zones=[['Briar Pass',2,6,355,37,['Gale','Keen']],['Starless Keep',5,8,1320,88,['Valor','Ward']],['Ember Vault',8,9,3650,158,['Gale','Valor','Keen','Ward']]]
+const zones=[['Briar Pass',2,6,355,37,['Gale','Keen']],['Starless Keep',5,8,1320,88,['Valor','Ward']],['Ember Vault',8,9,3650,158,['Gale','Valor','Keen','Ward']],['Drowned Dock',26,7,6400,300,['Gale','Keen']],['Frost Hollow',62,6,10800,520,['Valor','Ward']],['The Quiet Floor',93,8,15500,760,['Gale','Valor','Keen','Ward']]]
 const slots=['Sword','Helm','Armor','Necklace','Ring','Boots'],sets={Gale:[4,'SPD',25],Keen:[2,'Crit',12],Valor:[4,'ATK',40],Ward:[2,'HP',20]},multi={ATK:1,HP:6,DEF:1,SPD:1,Crit:1}
 const pick=a=>a[Math.floor(Math.random()*a.length)],quality=['Rare','Heroic','Epic']
 function roll(t){
-let slot=pick([0,1,2,3,4,5]),q=Math.random(),rar=q<.08+.08*t?2:q<.4+.12*t?1:0
+let slot=pick([0,1,2,3,4,5]),q=Math.random(),rar=q<Math.min(.4,.08+.08*t)?2:q<.4+.12*t?1:0
 let main=['ATK','HP','DEF',pick(['Crit','ATK','HP']),pick(['DEF','ATK','HP']),pick(['SPD','ATK','HP'])][slot]
 let item={id:++s.serial,t,rar,main,slot,set:pick(zones[t][5]),lv:0,sub:{},owner:-1}
 for(let k=0;k<2+rar;k++)subRoll(item)
@@ -16,6 +16,7 @@ let x={ATK:[21,14,24,25,18,20][i]+s.w*4+s.n*2,DEF:0,HP:[120,93,102,90,150,108][i
 for(let a of s.items.filter(a=>a.owner==i)){
 x[a.main]+=value(a);for(let k in a.sub)x[k]+=a.sub[k];counts[a.set]=(counts[a.set]||0)+1}
 for(let k in counts){let [n,stat,v]=sets[k],times=Math.floor(counts[k]/n);if(times){x[stat]+=stat=='Crit'?v*times:Math.floor(x[stat]*v*times/100);bonus.push(k+' ×'+times)}}
+if(i&&s.rank[i]>=2){x.ATK=Math.round(x.ATK*1.02);x.HP=Math.round(x.HP*1.02);if(s.rank[i]>=5)x.Crit+=3}
 x.Crit=Math.min(100,x.Crit);return {...x,bonus}}
 let hero=0,slotFilter=-1,gearPage=0
 function gear(i=hero,f=slotFilter,page=0){gearPage=page;
@@ -30,7 +31,7 @@ else{let on=a.owner==hero;for(let o of s.items)if(o.slot==a.slot&&o.owner==hero)
 function runs(){return s.job?Math.min(s.job.count,Math.max(0,Math.floor((Date.now()-s.job.start)/60000))):0}
 function hunts(){
 let j=s.job
-modal('Gear hunts','<div class="stack">'+(j?'<div class="card"><h3>'+zones[j.t][0]+'</h3><p id="elapsed"></p>'+btn('End & collect','collect()','action')+'</div>':'<p>Clear a hunt once to send your party back automatically. One item per win. Away runs take one minute each, even with the browser closed.</p>')+zones.map(([name,n,e,h,d,pool],t)=>'<div class="card"><div class="row">'+pic(e)+'<div><small>Tier '+(t+1)+' · '+pool.join(' / ')+'</small><h3>'+name+'</h3><p>'+names[e]+' · '+h+' HP</p></div></div><div class="filters">'+btn(s.n<n?'Clear stage '+n:'Battle','hunt('+t+')','action',s.n<n)+(s.clears.includes(t)&&!j?[5,30,120].map(v=>btn('Auto ×'+v,'queueHunt('+t+','+v+')')).join(''):'')+'</div></div>').join('')+btn('Equipment · '+s.items.length,'gear()')+'</div>');tick()}
+modal('Gear hunts','<div class="stack">'+(j?'<div class="card"><h3>'+zones[j.t][0]+'</h3><p id="elapsed"></p>'+btn('End & collect','collect()','action')+'</div>':'<p>Clear a hunt once to send your party back automatically. One item per win. Away runs take one minute each, even with the browser closed.</p>')+zones.map(([name,n,e,h,d,pool],t)=>n>TOTAL||t>2&&s.n<n-12?'':'<div class="card"><div class="row">'+pic(e)+'<div><small>Tier '+(t+1)+' · '+pool.join(' / ')+'</small><h3>'+name+'</h3><p>'+names[e]+' · '+h+' HP</p></div></div><div class="filters">'+btn(s.n<n?'Clear stage '+n:'Battle','hunt('+t+')','action',s.n<n)+(s.clears.includes(t)&&!j?[5,30,120].map(v=>btn('Auto ×'+v,'queueHunt('+t+','+v+')')).join(''):'')+'</div></div>').join('')+btn('Equipment · '+s.items.length,'gear()')+'</div>');tick()}
 function tick(){let el=root.querySelector('#elapsed'),j=s.job;if(el&&j)el.textContent=runs()+' / '+j.count+' ready · '+(runs()==j.count?'Complete':'Next in '+(60-Math.floor((Date.now()-j.start)/1000)%60)+'s · Ending stops remaining runs')}
 setInterval(tick,1000)
 function queueHunt(t,count){if(s.job||!s.clears.includes(t)||s.n<zones[t][1])return;s.job={t,count,start:Date.now()};save();hunts()}
