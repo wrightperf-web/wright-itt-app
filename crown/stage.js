@@ -419,10 +419,21 @@ function stanceLow(u,index){
  else u.stK+=(goal-u.stK)*(1-Math.exp(-gap*(Math.abs(goal)>Math.abs(u.stK)?13:7)))
  u.stT=time;return u.stK
 }
-// Picture point (0-1, y down) to an offset from his feet, in units of his size.
+// One idle for every hero: the same slow breath, the same gust every 2.56 s. Feet and legs stay still, the chest
+// lifts, the head follows, and whatever hangs behind the body streams back and up. h is height above the ground (0-1),
+// back is how far behind the body a point lies (0 at the body, 1 at the cloth's tip), low is where cloth starts.
+const IDLE=TAU/2.56
+function idleAt(u,h,back,low){
+ const t=(time+(u.seed||0))*IDLE,b=.5-.5*Math.cos(t),chest=ramp(h,.34,.74),cloth=Math.pow(back,1.25)*ramp(h,low,low+.2)*(1-ramp(h,.72,.88))
+ const gust=.5-.5*Math.cos(t-.9-back*1.3),flap=Math.sin(t*2-back*5)
+ return [-cloth*(.085*gust+.008*flap)-.003*chest*b,chest*.011*b+cloth*(.042*gust+.008*flap)]
+}
+// Left edge of the cloth in each hero's 384 px guard cell, the body line it hangs from, and how low it reaches.
+const cloths=[,[.245,.40,.06],[.247,.40,.2],[.262,.40,.06],[.112,.38,.12],[.229,.40,.2]]
+// Point on Kael's picture (0-1, y down) to an offset from his feet, in units of his size.
 function stanceAt(u,x,y,low){
- const h=1-y,t=time+(u.seed||0),b=Math.sin(t*2.35),up=ramp(h,.3,.78),cloth=Math.pow(clamp((.5-x)/.5),1.4)*ramp(h,.27,.42)*(1-ramp(h,.74,.86)),w=Math.sin(t*2.35-1.1-(.5-x)*5)
- return [(x-stanceX+cloth*(.012*w-.03*low)+up*(.05*low+.004*b))*stanceW,(h+up*.011*b-ramp(h,.02,.34)*(.003*b+.052*Math.max(low,-.2))-up*.02*Math.abs(low)+cloth*(.016*w+.03*low))*stanceH]
+ const h=1-y,up=ramp(h,.3,.78),d=idleAt(u,h,clamp((.44-x)/.44),.27),cloth=Math.pow(clamp((.5-x)/.5),1.4)*ramp(h,.27,.42)*(1-ramp(h,.74,.86))
+ return [(x-stanceX-.03*low*cloth+up*.05*low)*stanceW+d[0]*stanceH,(h+d[1]-ramp(h,.02,.34)*.052*Math.max(low,-.2)-up*.02*Math.abs(low)+cloth*.03*low)*stanceH]
 }
 function stanceMesh(u,index,sz,sign,sy,color,done){
  const low=u.stK||0,NX=14,NY=20,P=[]
@@ -431,6 +442,13 @@ function stanceMesh(u,index,sz,sign,sy,color,done){
  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++)for(const [a,b] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){const q=P[(j+b)*(NX+1)+i+a];push(q[0],q[1],(i+a)/NX,(j+b)/NY,color)}
  done(tex.u0)
  if(index===116&&tex['k3-blink']){for(const [a,b] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){const q=at((440+26*a)/680,(90+26*b)/840);push(q[0],q[1],a,b,color)}done(tex['k3-blink'])}
+}
+// The other heroes: their first guard drawing (or the blink), moved by the same idle.
+function idleMesh(u,t,i,sz,sign,scale,sy,color,done){
+ const c=cloths[u.kind],N=16,P=[],g=486/512,H=331/512
+ for(let j=0;j<=N;j++)for(let k=0;k<=N;k++){const x=k/N,y=j/N,h=(g-y)/H,d=idleAt(u,Math.max(0,h),clamp((c[1]-x)/(c[1]-c[0])),c[2]);P.push(toClip(u.x+(x-220/512+d[0]*H)*sz*scale*sign,u.z+u.h+(g-y+d[1]*H)*sz*scale*sy))}
+ for(let j=0;j<N;j++)for(let k=0;k<N;k++)for(const [a,b] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){const q=P[(j+b)*(N+1)+k+a];push(q[0],q[1],(i%3+(k+a)/N)/3,(Math.floor(i/3)+(j+b)/N)/2,color)}
+ done(t)
 }
 function paintCel(u,index,dim){
  const foe=u.kind>=6,base=[128,112,100,80,64,56,48,32,16].find(n=>index>=n)
@@ -456,6 +474,7 @@ function paintCel(u,index,dim){
    gl.uniform1f(q.burn,u.burn);gl.uniform3fv(q.burnC,u.burnC)
   })
   if(stance){stanceMesh(u,index,sz,sign,sy,color,done);return}
+  if(base===48&&i<4&&cloths[u.kind]){idleMesh(u,t,i<3?0:3,sz,sign,scale,sy,color,done);return}
   for(const k of [0,1,2,0,2,3]){
    const [x,y]=corners[k],X=x-(foe?.5:foot),Y=486/512-y,p=toClip(u.x+X*sz*scale*sign,u.z+u.h+Y*scale*sz*sy*breath*rise)
    push(p[0],p[1],(x0+x)/cols,(y0+y)/rows,color)
@@ -489,7 +508,7 @@ for(const s of sprites)if(s.layer==layer&&s.a>0&&!s.cel&&!s.sheet&&(s.follow?fol
 flush(prog.quad,atlas.t);drawPictures(layer);for(const s of sprites)if(s.cel&&s.layer==layer&&s.a>0)drawCel(s)}
 // Cells of a loaded picture sheet, drawn as sprites. In each layer they come after the atlas sprites.
 // Columns and rows of each sheet. Sheets that are not listed are 4x4.
-const sheetGrid={'fx-parcel':[4,2]}
+const sheetGrid={fx6:[4,2],fx7:[4,2],fx8:[4,2],'fx-parcel':[4,2]}
 function pictureCell(s){
  const p=s.seq;if(!p)return s.cell
  let t=time-p.start;if(p.loop)t%=p.end

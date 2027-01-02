@@ -134,7 +134,7 @@ root.innerHTML=`<section class="battle loading" onclick="tapStage(event)"><div c
 <div class="gauge" aria-label="Action bar"><i class="go100"></i></div><div class="plates"></div><div class="numbers"></div><div class="titles"></div><div class="skiphint">Tap to skip ▸▸</div><div class="console"><div class="turnline"></div><div class="tip" hidden></div><div class="skills"></div></div></section>`
 globalThis.Lobby?.leave();let el=root.querySelector('.battle');el.style.setProperty('--pace',1/fast);Stage.reset();Stage.speed=fast;Stage.onFrame=plates;viewKey='';turnRing=null
 el.classList.toggle('flat',!Stage.mount(el))
-let need=['ruins','sky',...b.party.flatMap(p=>heroArt(p.i)),...[...b.waves.flat().map(f=>f.e),...(b.e==9?[7]:[])].flatMap(e=>['u'+e,'ready'+e])]
+let need=['ruins','sky',...b.party.flatMap(p=>heroArt(p.i)),...[...b.waves.flat().map(f=>f.e),...(b.e==9?[7]:[])].flatMap(e=>['u'+e,'ready'+e,'fx'+(e==9?0:e)])]
 return Stage.preload([...new Set(need)]).then(()=>el.classList.remove('loading'))}
 function draw(){
 if(!root.querySelector('.battle')){let me=b;me.ready=buildBattle();return me.ready.then(async()=>{if(b!==me)return;await travel(true);if(b===me)draw()})}
