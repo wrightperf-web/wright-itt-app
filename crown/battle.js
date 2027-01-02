@@ -208,7 +208,7 @@ if(b!==me)return;Stage.settle();nextHabit=Stage.time+1.25;Moves.ui.cine(false);i
 for(let x of [...b.party,...b.foes]){x.shown=x.h;let v=U(x.id);if(v&&!x.h&&!v.dead)Moves.fall(v)}
 b.foes=b.foes.filter(x=>x.h>0)
 if(!alive().length||!foes().length){await Stage.wait(520);if(b!==me)return
-if(!foes().length&&b.wave==b.waves.length-1){banner('Victory','win');Moves.sfx('heal');for(let x of alive()){let v=U(x.id);if(!x.i)Stage.playCels(v,[[129,90],[139,640],[140,120],[142,170],[143,230],[112,300]]);Stage.tw(v,{h:.22},170).then(()=>Stage.tw(v,{h:0},170,Stage.ease.in));Moves.embers(v.x,v.z+.2,[1,.85,.4],10)}await Stage.wait(1150);if(b!==me)return}
+if(!foes().length&&b.wave==b.waves.length-1){banner('Victory','win');Moves.sfx('heal');for(let x of alive()){let v=U(x.id);if(!x.i)Stage.playCels(v,[[145,40],[146,40],[147,50],[139,600],[140,120],[142,170],[143,230],[112,300]]);Stage.tw(v,{h:.22},170).then(()=>Stage.tw(v,{h:0},170,Stage.ease.in));Moves.embers(v.x,v.z+.2,[1,.85,.4],10)}await Stage.wait(1150);if(b!==me)return}
 for(let [id,v] of Stage.units)if(v.foe)Stage.units.delete(id)
 if(alive().length&&b.wave<b.waves.length-1){b.wave++;spawn();b.msg='Another wave approaches';await travel();if(b!==me)return}}
 advance()}

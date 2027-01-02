@@ -290,19 +290,16 @@ p.arm+=W*[.34,.14,.13,.18,.21,.2][K]*sn(g);p.off-=W*(robe?.34:.19)*sn(g);p.wp+=W
 if((!run||u.walk<.5)&&u.kind==7){const e=p.sw*.22;p.arm+=e;p.sw-=e} // the arm carries part of every sword move
 const big=u.kind==9?1.8:1,sway=sn(t*1.9)*.09*big+sn(t*3.7+1)*.035
 poseMesh(m,p,[(sway+u.c1)*(u.foe?-1:1),(sn(t*1.9-1)*.17*big+sn(t*4.4)*.05+u.c2)*(u.foe?-1:1)],out);m.leg=p.leg;if(run)m.hipAt=[run.hip[0]+p.hx,run.hip[1]+p.hy];return m}
-// k3-run: the sole travels about 99 px per contact drawing. Two shorter
-// airborne exposures close each 522 px step. 409 px tall vs 329 in guard.
-const runGround=99,runAir=63,runStep=runGround*4+runAir*2,runScale=1.08
+// k3-run: how far he has travelled, in sheet pixels, when each of the twelve drawings starts. Measured from the heel
+// (the toe at push-off) of the planted boot, so it stays where it landed. The last number is a full stride.
+const runAt=[0,65,143,228,298,346,394,462,535,639,706,754,802],runLen=802,runScale=1.44
 // Match the stride by distance alone. Keep the body anchored to its shadow.
-const S0=zero,strideLen=[2*runStep*runScale/512,1.02,1.42,1.02,1.34,1.38]
+const S0=zero,strideLen=[runLen*runScale/512,1.02,1.42,1.02,1.34,1.38]
 // World distance for one full stride of this fighter.
 const strideOf=u=>strideLen[u.kind]*u.s*(u.kind?1:depth(u.z))
 // The gait at which one of the twelve running cells starts.
-const runGait=i=>((i>5?runStep:0)+Math.min(i%6,4)*runGround+Math.max(0,i%6-4)*runAir+1)/(2*runStep)*TAU
-function runCel(u){
- const q=((u.gait/TAU%1)+1)%1*2*runStep,step=q>=runStep?1:0,d=q-step*runStep
- return 100+step*6+(d<runGround*4?Math.floor(d/runGround):Math.min(5,4+Math.floor((d-runGround*4)/runAir)))
-}
+const runGait=i=>(runAt[i]+1)/runLen*TAU
+function runCel(u){const d=((u.gait/TAU%1)+1)%1*runLen;let i=11;while(i&&runAt[i]>d)i--;return 100+i}
 // Every display frame is its own frame, nothing is held back to a lower rate.
 function grab(u){const m=posed(u);return m&&{m,local:tmp,quad:m.quad,tip:m.tip,grip:m.grip,leg:m.leg,hip:m.hipAt}}
 function frameOf(u){const M=u.mix;if(M){const q=(time-M.t)/M.d;if(q>=1||q<0||skipping||Math.abs(u.x-M.x)+Math.abs(u.h-M.h)>.55||u.flip!=M.flip||u.s!=M.s||u.a<.5||!meshes[art(u)]||!meshes[art(M.u)])u.mix=null;else return between(u,M,ease.ioS(q))}return grab(u)}
@@ -336,8 +333,9 @@ function drawWeapon(u,F,col,set,my=1,ra=[0,1]){const t=tex[u.img+'w'];if(!rigs[u
 // Baked weapons stay straight. The procedural rig remains available on a cache miss.
 // Whole drawings, with ground registration shared by the pose and run sheets.
 // Numbers: 16-21 act, 32-39 jog, 48-53 guard, 56-61 sling, 64-69 enemy, 80-83 ready (everyone but Kael).
-// Kael alone: 100-111 k3-run, 112-127 k3-guard, 128-143 k3-blade. His sword is only out in 128-141.
+// Kael alone: 100-111 k3-run, 112-127 k3-guard, 128-143 k3-blade, 144-147 k3-draw. His sword is out in 128-141 and 145-147.
 function sheet(u,i){
+ if(i>=144)return 'k3-draw'
  if(i>=128)return 'k3-blade'
  if(i>=112)return 'k3-guard'
  if(i>=100)return 'k3-run'
@@ -382,7 +380,7 @@ function celIndex(u){
   // Every await in a move rounds up to a frame, so at 2x on a slow phone a move can outlast its cels.
   // Kael's drawn sword stays in the last pose until the move plays on. Only a sheathing cel puts it away.
   const last=u.cels.keys[u.cels.keys.length-1]?.[0]
-  if(k===0&&last>=128&&last<142)return last
+  if(k===0&&last>=128&&last!==142&&last!==143&&last!==144)return last
   u.cels=null
  }
  if(u.ready)return readyCel(u)
@@ -451,7 +449,7 @@ function idleMesh(u,t,i,sz,sign,scale,sy,color,done){
  done(t)
 }
 function paintCel(u,index,dim){
- const foe=u.kind>=6,base=[128,112,100,80,64,56,48,32,16].find(n=>index>=n)
+ const foe=u.kind>=6,base=[144,128,112,100,80,64,56,48,32,16].find(n=>index>=n)
  const t=tex[sheet(u,index)],sz=u.s*(foe?1:depth(u.z)),sign=u.flip?-1:1
  const cols=base>=100||base===32?4:base===80?2:3
  const rows=t.h/(t.w/cols),i=index-base,x0=i%cols,y0=Math.floor(i/cols)
@@ -462,9 +460,12 @@ function paintCel(u,index,dim){
  const stance=base===112&&stanceCel(index)&&tex.u0
  if(stance)stanceLow(u,index)
  // Standing up to put the sword away takes a moment, and his feet stay where they were.
- if(index===142&&u.celWas===141)u.riseT=time
+ const was=u.celWas
+ if(index===142&&was===141)u.riseT=time
  u.celWas=index
- const rise=index===142?lerp(.89,1,ramp((time-(u.riseT??-9))/.16,0,1)):1,foot=base===128&&index>=142?226/512:220/512
+  // Dropping into the draw takes a moment too.
+ if(index===144&&was>=112&&was<125)u.riseT=time
+ const into=ramp((time-(u.riseT??-9))/.1,0,1),rise=index===142?lerp(.89,1,ramp((time-(u.riseT??-9))/.16,0,1)):index>=144?lerp(1.14,1,into):1,foot=base===128&&index>=142?226/512:220/512
  const corners=[[0,0],[1,0],[1,1],[0,1]]
  function layer(fade,sy){
   const color=[...tint,u.a*fade],done=t=>flush(prog.unit,t.t,q=>{
@@ -543,12 +544,13 @@ const kaelScale=1.44,kaelSize=i=>kaelScale*(i<128?.88:i===128?.96:i<142?1.08:1),
  [299,253,226,310],[256,412,340,485],[295,252,372,172],[155,230,53,260],
  [260,228,340,155],[313,429,402,495],[150,325,43,326],[240,406,339,448],
  [310,358,412,395],[322,321,432,320],[230,321,154,241],[248,232,325,157],
- [260,361,349,426],[176,353,251,431],[260,302,239,321]]
+ [260,361,349,426],[176,353,251,431],[260,302,239,321],
+ null,null,[243,335,222,357],[237,307,185,348],[273,400,348,467]]
 // Pommel on the idle, ready, recoil, landing and victory drawings.
 const kaelHilt=[[309,299],[309,296],[309,295],[309,293],[309,299],[309,299],[305,293],[301,293],[301,299],[301,299],[300,300],[271,261],[285,322],[293,291],[286,292],[308,298]]
 // World points of his guard and tip, or nothing while the sword is in its sheath.
 function swordAt(u,index){
- const p=index>=128&&kaelSword[index-128];if(!p)return
+ const p=index>=128&&kaelSword[index-128];if(!p||index===144)return
  const z=u.s*depth(u.z)*kaelSize(index)/512,at=(x,y)=>[u.x+(x-220)*z*(u.flip?-1:1),u.z+u.h+(486-y)*z]
  return [at(p[0],p[1]),at(p[2],p[3])]
 }
@@ -556,7 +558,7 @@ function paintedTip(u,index=celIndex(u)){
  const z=u.s*depth(u.z)
  if(u.kind===0&&index>=0){const w=swordAt(u,index);if(w)return w[1]
   if(stanceCel(index)&&tex.u0){const p=stanceAt(u,.80,.352,u.stK||0);return [u.x+p[0]*z*(u.flip?-1:1),u.z+u.h+p[1]*z]}
-  const [x,y]=index===143?[287,287]:kaelHilt[index-112]||kaelHilt[0]
+  const [x,y]=index===143?[287,287]:index===144?[270,340]:kaelHilt[index-112]||kaelHilt[0]
   const k=kaelSize(index)*z/512;return [u.x+(x-220)*k*(u.flip?-1:1),u.z+u.h+(486-y)*k]}
  const a=u.kind===5&&index===60?[.39,.75]:celTips[u.kind]?.[index-16];if(!a)return
  return [u.x+a[0]*z*(u.flip?-1:1),u.z+u.h+a[1]*z]
@@ -608,7 +610,7 @@ const wanted=new Set()
 // Kael has no separate attack, run body or leg pictures, so a0, r0 and g0 are dropped from any list.
 function preload(list,guardOnly=false){list=[...new Set(list)].filter(n=>!/^[arg]0$/.test(n));for(let k=0;k<10;k++)if(list.includes('u'+k)){
  if(k>=6)list.push('enemy'+k)
- else if(!k)list.push('k3-guard','k3-blink',...(guardOnly?[]:['k3-run','k3-blade']))
+ else if(!k)list.push('k3-guard','k3-blink',...(guardOnly?[]:['k3-run','k3-blade','k3-draw']))
  else {list.push('guard'+k);if(guardOnly)continue;list.push('jog'+k,'act'+k);if(k===5)list.push('sling')}
 }return Promise.all([...new Set(list)].map(n=>{wanted.add(n);return texture(n,n=='ruins'||n=='sky')}))}
 async function frame(t){
