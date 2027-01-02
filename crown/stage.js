@@ -292,7 +292,7 @@ const big=u.kind==9?1.8:1,sway=sn(t*1.9)*.09*big+sn(t*3.7+1)*.035
 poseMesh(m,p,[(sway+u.c1)*(u.foe?-1:1),(sn(t*1.9-1)*.17*big+sn(t*4.4)*.05+u.c2)*(u.foe?-1:1)],out);m.leg=p.leg;if(run)m.hipAt=[run.hip[0]+p.hx,run.hip[1]+p.hy];return m}
 // k3-run: the sole travels about 99 px per contact drawing. Two shorter
 // airborne exposures close each 522 px step. 409 px tall vs 329 in guard.
-const runGround=99,runAir=63,runStep=runGround*4+runAir*2,runScale=1.16
+const runGround=99,runAir=63,runStep=runGround*4+runAir*2,runScale=1.08
 // Match the stride by distance alone. Keep the body anchored to its shadow.
 const S0=zero,strideLen=[2*runStep*runScale/512,1.02,1.42,1.02,1.34,1.38]
 // World distance for one full stride of this fighter.
@@ -409,6 +409,29 @@ function celIndex(u){
  const breath=t%2.56
  return breath<.56?48:breath<1.01?49:breath<1.52?50:breath<2.03?49:48
 }
+// Kael's idle and ready are one drawing, the approved k3-stance.webp, moved a little on every display frame:
+// breathing and cape in idle, lower and leaning in when his turn comes. His soles never leave the ground.
+const stanceCel=i=>i>=112&&i<125,stanceH=331/512*1.44,stanceW=stanceH*680/840,stanceX=.58
+const ramp=(v,a,b)=>{const k=clamp((v-a)/(b-a));return k*k*(3-2*k)}
+function stanceLow(u,index){
+ const goal=index===124?1.5:index===123?-1.1:index>=117?1:0,gap=time-(u.stT??-9)
+ if(gap<0||gap>.07)u.stK=u.stT==null?goal:goal<0?-.35:Math.max(goal,.8) // coming out of another drawing he settles instead of popping
+ else u.stK+=(goal-u.stK)*(1-Math.exp(-gap*(Math.abs(goal)>Math.abs(u.stK)?13:7)))
+ u.stT=time;return u.stK
+}
+// Picture point (0-1, y down) to an offset from his feet, in units of his size.
+function stanceAt(u,x,y,low){
+ const h=1-y,t=time+(u.seed||0),b=Math.sin(t*2.35),up=ramp(h,.3,.78),cloth=Math.pow(clamp((.5-x)/.5),1.4)*ramp(h,.27,.42)*(1-ramp(h,.74,.86)),w=Math.sin(t*2.35-1.1-(.5-x)*5)
+ return [(x-stanceX+cloth*(.012*w-.03*low)+up*(.05*low+.004*b))*stanceW,(h+up*.011*b-ramp(h,.02,.34)*(.003*b+.052*Math.max(low,-.2))-up*.02*Math.abs(low)+cloth*(.016*w+.03*low))*stanceH]
+}
+function stanceMesh(u,index,sz,sign,sy,color,done){
+ const low=u.stK||0,NX=14,NY=20,P=[]
+ const at=(x,y)=>{const p=stanceAt(u,x,y,low);return toClip(u.x+p[0]*sz*sign,u.z+u.h+p[1]*sz*sy)}
+ for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++)P.push(at(i/NX,j/NY))
+ for(let j=0;j<NY;j++)for(let i=0;i<NX;i++)for(const [a,b] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){const q=P[(j+b)*(NX+1)+i+a];push(q[0],q[1],(i+a)/NX,(j+b)/NY,color)}
+ done(tex.u0)
+ if(index===116&&tex['k3-blink']){for(const [a,b] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){const q=at((440+26*a)/680,(90+26*b)/840);push(q[0],q[1],a,b,color)}done(tex['k3-blink'])}
+}
 function paintCel(u,index,dim){
  const foe=u.kind>=6,base=[128,112,100,80,64,56,48,32,16].find(n=>index>=n)
  const t=tex[sheet(u,index)],sz=u.s*(foe?1:depth(u.z)),sign=u.flip?-1:1
@@ -418,19 +441,26 @@ function paintCel(u,index,dim){
  // A slow breath while the ready pose is held. The soles stay on the ground line.
  const breath=u.ready&&u.kind?1+.008*Math.sin((time-u.ready.start)*3.2):1
  const tint=u.tint.map((k,j)=>lerp(k,world.dimC[j],dim))
+ const stance=base===112&&stanceCel(index)&&tex.u0
+ if(stance)stanceLow(u,index)
+ // Standing up to put the sword away takes a moment, and his feet stay where they were.
+ if(index===142&&u.celWas===141)u.riseT=time
+ u.celWas=index
+ const rise=index===142?lerp(.89,1,ramp((time-(u.riseT??-9))/.16,0,1)):1,foot=base===128&&index>=142?226/512:220/512
  const corners=[[0,0],[1,0],[1,1],[0,1]]
  function layer(fade,sy){
-  const color=[...tint,u.a*fade]
-  for(const k of [0,1,2,0,2,3]){
-   const [x,y]=corners[k],X=x-(foe?.5:220/512),Y=486/512-y,p=toClip(u.x+X*sz*scale*sign,u.z+u.h+Y*scale*sz*sy*breath)
-   push(p[0],p[1],(x0+x)/cols,(y0+y)/rows,color)
-  }
-  flush(prog.unit,t.t,q=>{
+  const color=[...tint,u.a*fade],done=t=>flush(prog.unit,t.t,q=>{
    gl.uniform4fv(q.flash,world.sil?[...world.sil[1],1]:u.fill||u.flash)
    gl.uniform4f(q.rim,...u.rimC,world.sil?0:u.rim)
    gl.uniform2f(q.px,2/t.w,2/t.h)
    gl.uniform1f(q.burn,u.burn);gl.uniform3fv(q.burnC,u.burnC)
   })
+  if(stance){stanceMesh(u,index,sz,sign,sy,color,done);return}
+  for(const k of [0,1,2,0,2,3]){
+   const [x,y]=corners[k],X=x-(foe?.5:foot),Y=486/512-y,p=toClip(u.x+X*sz*scale*sign,u.z+u.h+Y*scale*sz*sy*breath*rise)
+   push(p[0],p[1],(x0+x)/cols,(y0+y)/rows,color)
+  }
+  done(t)
  }
  if(u.mirror)layer(u.mirror*.5,-.8)
  layer(1,1)
@@ -489,9 +519,8 @@ const celTips={
  3:[[.32,.3],[.29,.65],[.34,.92],[.31,.96],[.46,.78],[.54,.67]]
 }
 // Kael's sword in k3-blade.webp: guard x, y and tip x, y in pixels of each 512 px cell.
-// The sword sheet was drawn about 18% smaller than the idle. This keeps his head the same size;
-// the upright cells (draw, slide home, click) grow less so he doesn't tower over the party.
-const kaelScale=1.44,kaelSize=i=>kaelScale*(i<128?1:[128,142,143].includes(i)?1.1:1.18),kaelSword=[
+// Kael's sheets were drawn at slightly different sizes. These keep his head and shoulders close to k3-stance.webp.
+const kaelScale=1.44,kaelSize=i=>kaelScale*(i<128?.88:i===128?.96:i<142?1.08:1),kaelSword=[
  [299,253,226,310],[256,412,340,485],[295,252,372,172],[155,230,53,260],
  [260,228,340,155],[313,429,402,495],[150,325,43,326],[240,406,339,448],
  [310,358,412,395],[322,321,432,320],[230,321,154,241],[248,232,325,157],
@@ -507,6 +536,7 @@ function swordAt(u,index){
 function paintedTip(u,index=celIndex(u)){
  const z=u.s*depth(u.z)
  if(u.kind===0&&index>=0){const w=swordAt(u,index);if(w)return w[1]
+  if(stanceCel(index)&&tex.u0){const p=stanceAt(u,.80,.352,u.stK||0);return [u.x+p[0]*z*(u.flip?-1:1),u.z+u.h+p[1]*z]}
   const [x,y]=index===143?[287,287]:kaelHilt[index-112]||kaelHilt[0]
   const k=kaelSize(index)*z/512;return [u.x+(x-220)*k*(u.flip?-1:1),u.z+u.h+(486-y)*k]}
  const a=u.kind===5&&index===60?[.39,.75]:celTips[u.kind]?.[index-16];if(!a)return
@@ -559,7 +589,7 @@ const wanted=new Set()
 // Kael has no separate attack, run body or leg pictures, so a0, r0 and g0 are dropped from any list.
 function preload(list,guardOnly=false){list=[...new Set(list)].filter(n=>!/^[arg]0$/.test(n));for(let k=0;k<10;k++)if(list.includes('u'+k)){
  if(k>=6)list.push('enemy'+k)
- else if(!k)list.push('k3-guard',...(guardOnly?[]:['k3-run','k3-blade']))
+ else if(!k)list.push('k3-guard','k3-blink',...(guardOnly?[]:['k3-run','k3-blade']))
  else {list.push('guard'+k);if(guardOnly)continue;list.push('jog'+k,'act'+k);if(k===5)list.push('sling')}
 }return Promise.all([...new Set(list)].map(n=>{wanted.add(n);return texture(n,n=='ruins'||n=='sky')}))}
 async function frame(t){

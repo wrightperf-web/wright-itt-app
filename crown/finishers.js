@@ -42,7 +42,7 @@ S.playCels(u,[[122,600]]);burst(5,i=>({tex:'smoke',add:false,col:[.8,.82,.9],a:.
 // b. nothing but black, then the draw
 alone(u,{mode:5,a:[.01,0,.005],b:[.05,0,.012],d:[.16,.015,.025]},{s:1.6,z:1.02});u.h=CY()-.5*u.s;u.rimC=c2
 sprite({tex:'soft',col:P[0],layer:'ground',x:0,y:u.h+.03,w:2.6*u.s,h:.2*u.s,a:.45});tw(cam,{z:1.12},430,E.lin)
-S.playCels(u,[[122,190],[121,250],[128,95],[129,75],[130,900]]);await wait(330)
+S.playCels(u,[[122,190],[121,250],[129,150],[130,920]]);await wait(330)
 {const q=S.paintedTip(u,121);part({tex:'star',x:q[0],y:q[1],col:white,life:.2,s0:0,s1:.7,se:'sin',layer:'top'})}await wait(110)
 sfx('draw');await wait(165)
 S.flash(P[2],.9);S.kick(.12);sfx('slash');tw(world.scene,{b:[.5,.04,.06],d:[1,.34,.18]},140);show('fx0',[[1,35],[2,45],[3,130],[4,90],[5,90],[6,110]],{x:.3*u.s,y:u.h+.62*u.s,w:2.7*big(),rot:.25,flip:true,add:true,layer:'top'});embers(.3*u.s,u.h+.3*u.s,c2,26,2.4,1.2);S.hitstop(.09);await wait(390)
